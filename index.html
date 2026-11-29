@@ -1390,18 +1390,28 @@ function callCls(){const c=call;if(!c)return;const C=$('call').classList,cam=c.l
   C.toggle('vid',c.kind==='video');C.toggle('lv',!c.group&&!!(c.sharing||cam));C.toggle('sharing',!!c.sharing);C.toggle('rv',!c.group&&!!c.rv);
   if(c.group){const st=c.tiles&&c.tiles.get('me');if(st){const v=st.querySelector('video'),src=c.sharing||c.local||null;if(v.srcObject!==src)v.srcObject=src;st.classList.toggle('v',!!(c.sharing||cam));st.classList.toggle('scr',!!c.sharing)}}
   else $('cLocal').srcObject=c.sharing||c.local||null}
+const aSender=pc=>pc.getSenders().find(s=>s.track&&s.track.kind==='audio');
 async function startShare(){
   const c=call;if(!c||c.sharing||c.state==='incoming'||(!c.group&&!c.pc))return;
-  let st;try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}catch(e){return}
+  let st;try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:true})}catch(e){return}
   if(call!==c){st.getTracks().forEach(t=>t.stop());return}
   const tr=st.getVideoTracks()[0];tr.contentHint='detail';
   for(const pc of pcsOf(c)){const snd=vSender(pc);try{snd&&await snd.replaceTrack(tr)}catch(e){}}
+  const sa=st.getAudioTracks()[0];
+  if(sa){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const dest=ctx.createMediaStreamDestination();
+    ctx.createMediaStreamSource(new MediaStream([sa])).connect(dest);
+    const mic=c.local&&c.local.getAudioTracks()[0];if(mic)ctx.createMediaStreamSource(new MediaStream([mic])).connect(dest);
+    const mixed=dest.stream.getAudioTracks()[0];c.shareAudio={ctx,mic};
+    for(const pc of pcsOf(c)){const snd=aSender(pc);try{snd&&await snd.replaceTrack(mixed)}catch(e){}}
+    sa.onended=()=>stopShare();
+  }catch(e){}}
   c.sharing=st;tr.onended=()=>stopShare();$('cShare').classList.add('off');callCls();
 }
 async function stopShare(){
   const c=call;if(!c||!c.sharing)return;const st=c.sharing;c.sharing=null;st.getTracks().forEach(t=>t.stop());
   const cam=c.local&&c.local.getVideoTracks().find(t=>t.enabled);
   for(const pc of pcsOf(c)){const snd=vSender(pc);try{snd&&await snd.replaceTrack(cam||null)}catch(e){}}
+  if(c.shareAudio){const saInfo=c.shareAudio;c.shareAudio=null;for(const pc of pcsOf(c)){const snd=aSender(pc);try{snd&&await snd.replaceTrack(saInfo.mic||null)}catch(e){}}try{saInfo.ctx.close()}catch(e){}}
   $('cShare').classList.remove('off');callCls();
 }
 function showCall(){
