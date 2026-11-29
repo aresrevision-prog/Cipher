@@ -1125,10 +1125,10 @@ async function importYavneh(){if(!confirm('Load the Yavneh timetable (Week A + W
 4|13:10|Biology|10T1/Bi|Mrs S Spector|104
 4|14:30|Religious studies|10DJ/Rs|Mrs D Jacobson|505`);
   const F=mk('both',`
-5|08:40|PSHCE||
-5|09:45|Geography||
-5|11:20|PE||
-5|12:25|English||`);
+5|08:40|PSHCE|10H/Pc|Mr M Cripps|113
+5|09:45|Geography|10C/Gg1|Mr M Cripps|316
+5|11:20|PE|10QE2/BPe|Mr J Farrell|GYM
+5|12:25|English|10PE4/En|Ms H Gibson|202`);
   const all=[...A,...B,...F];const periods=[...new Set(all.map(e=>e.time))].sort();
   me.settings={...me.settings,timetable:all,ttPeriods:periods,weekAnchor:mondayMs(new Date(2026,10,23,12,0,0))};
   await saveProfile({settings:me.settings});gridWeek=currentWeek();renderGrid();toast('\u2705 Yavneh timetable loaded \u2014 now Week '+currentWeek())}
