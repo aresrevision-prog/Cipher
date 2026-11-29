@@ -478,7 +478,7 @@ function start(){
   if(unsubBan)unsubBan();
   if(unsubRing)unsubRing();seenRing.clear();unsubRing=db.collection('ring/'+me.num+'/in').orderBy('t','desc').limit(5).onSnapshot(onRing,()=>{});
   unsubBan=db.doc('bans/'+me.num).onSnapshot(b=>{const bm=banMsg(b);if(bm){logout();$('aErr').textContent=bm}},()=>{});
-  admStart();startGames();startAnn();startFriends();startTT();me.pro=false;db.doc('pro/'+me.num).get().then(sn=>{me.pro=!!(sn.exists&&sn.data().on)}).catch(()=>{});
+  admStart();startGames();startAnn();startFriends();startTT();subscribePush();me.pro=false;db.doc('pro/'+me.num).get().then(sn=>{me.pro=!!(sn.exists&&sn.data().on)}).catch(()=>{});
   $('myAv').textContent=me.name[0].toUpperCase();$('myAv').style.cssText=avBg(me.num);$('myName').textContent=tag(me.num,me.name);$('myNum').textContent='#'+me.num;
   if(unsubInbox)unsubInbox();
   inboxT=null;
@@ -513,6 +513,13 @@ function getBanner(){if(bannerPng)return bannerPng;try{const W=1024,H=330,c=docu
   x.globalAlpha=.9;x.font='700 42px system-ui,Arial,sans-serif';x.fillText('\uD83D\uDD12 end\u2011to\u2011end encrypted',68,H/2+92);x.globalAlpha=1;
   return bannerPng=c.toDataURL('image/png')}catch(e){return null}}
 function notifPreview(m){if(m.k==='t')return m.v.length>140?m.v.slice(0,140)+'\u2026':m.v;if(m.k==='s')return m.img?'Sticker':m.v;if(m.k==='i')return '\uD83D\uDCF7 Photo';if(m.vo)return '\uD83C\uDFA4 Voice message';if(m.k==='f')return '\uD83D\uDCCE '+(m.nm||'File');if(m.k==='c')return '\uD83D\uDCDE Call';return 'New message'}
+const VAPID_PUBLIC='BA1Cfx5hOeYKTy1hZb9ZVTaCOo-K0ImUVFjUUYQE-HGpcImKIMrADQbsL19zMMsAcwAG8qK9-kKB9JQ_73hj11k';
+function urlB64ToUint8(b){const pad='='.repeat((4-b.length%4)%4);const r=atob((b+pad).replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
+async function subscribePush(){try{if(!('serviceWorker'in navigator)||!('PushManager'in window)||!window.DB||Notification.permission!=='granted')return;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8(VAPID_PUBLIC)});
+  await DB.sb.from('push_subs').upsert({endpoint:sub.endpoint,num:me.num,sub:sub.toJSON(),t:Date.now()},{onConflict:'endpoint'})}catch(e){}}
+function pushTo(to,title,body,num,kind){try{fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,title,body,num,kind:kind||'msg'})}).catch(()=>{})}catch(e){}}
 async function notify(c){
   if(c.q||isBlocked(c.by)||(!isG(c.id)&&isBlocked(c.id))||!me.settings.notify||!('Notification' in window)||Notification.permission!=='granted')return;
   const g=isG(c.id),title=g?titleOf(c):disp(c.id);
@@ -913,7 +920,7 @@ $('setBtn').onclick=()=>{
       if(!('Notification' in window)){alert("This browser doesn't support notifications");nt.checked=false;return}
       if(await Notification.requestPermission()!=='granted'){alert('Notifications are blocked. Allow them in your browser\'s site settings (the icon left of the address bar), then try again.');nt.checked=false;return}
     }
-    saveProfile({settings:{...me.settings,notify:nt.checked}});
+    saveProfile({settings:{...me.settings,notify:nt.checked}});if(nt.checked)subscribePush();
   };
   const p1=el('input',{type:'password',placeholder:'New passphrase (8+)',autocomplete:'new-password'}),p2=el('input',{type:'password',placeholder:'Repeat',autocomplete:'new-password'});
   const pErr=errBox(),pBtn=el('button',{},'Change passphrase');
@@ -1146,6 +1153,7 @@ async function send(payload,id=openId,ix={}){
       await db.doc('inbox/'+id+'/from/'+me.num).set({t,n:me.name,by:me.num,...ix});
       if(id!==me.num)await db.doc('inbox/'+me.num+'/from/'+id).set({t,n:names[id]||id,by:me.num});
     }
+    if(payload.k!=='c'){try{if(isG(id)){const g=groups[id];pushTo(g.members.filter(n=>n!==me.num),g.name,disp(me.num)+': new message',id)}else pushTo([id],disp(me.num),'New message',me.num)}catch(e){}}
   }catch(e){alert('Send failed: '+(e.message||e.code))}
   if(!lg){sending=false;$('send').disabled=false}
 }
@@ -1664,7 +1672,7 @@ function renderAnnList(){const L=$('annList');L.textContent='';if(!annMsgs.lengt
   L.scrollTop=L.scrollHeight}
 function openAnn(){if(!me)return;$('ann').classList.remove('hide');if(!unsubAnn)startAnn();renderAnnCompose();renderAnnList();const newest=annMsgs[annMsgs.length-1];if(newest)ls('ann_seen',newest.t);annBadge()}
 $('annBtn').onclick=openAnn;$('annBack').onclick=$('annClose').onclick=()=>$('ann').classList.add('hide');
-$('annSend').onclick=()=>{const v=$('annTxt').value.trim();if(!v||!canPostAnn())return;$('annTxt').value='';db.collection('announce/msgs').add({by:me.num,who:disp(me.num),text:v.slice(0,2000),t:Date.now()}).then(()=>{ls('ann_seen',Date.now());ls('ann_last_seen_notify',Date.now())}).catch(()=>toast('Could not post'))};
+$('annSend').onclick=()=>{const v=$('annTxt').value.trim();if(!v||!canPostAnn())return;$('annTxt').value='';db.collection('announce/msgs').add({by:me.num,who:disp(me.num),text:v.slice(0,2000),t:Date.now()}).then(()=>{ls('ann_seen',Date.now());ls('ann_last_seen_notify',Date.now());pushTo([],'Cipher Announcements',(disp(me.num))+': '+v.slice(0,80),'__ann__','ann')}).catch(()=>toast('Could not post'))};
 $('annTxt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('annSend').click()}};
 $('annLive').onclick=async()=>{if(!canPostAnn())return;await startLive('announce');if(liveB){db.collection('announce/msgs').add({by:me.num,who:disp(me.num),live:true,t:Date.now()}).then(()=>ls('ann_last_seen_notify',Date.now())).catch(()=>{})}};
 $('view').onclick=()=>$('view').classList.add('hide');
