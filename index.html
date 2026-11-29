@@ -1057,7 +1057,7 @@ function renderGrid(){const bar=$('ttGridBar');bar.textContent='';
   const wk=el('div',{className:'wkt'});for(const w of ['A','B']){const b=el('button',{className:gridWeek===w?'on':'',textContent:'Week '+w});b.onclick=()=>{gridWeek=w;renderGrid()};wk.append(b)}
   const cwNote=el('span',{style:'font-size:12px;color:var(--mute)'},'now: Week '+currentWeek());
   const addp=el('button',{className:'addp',textContent:'+ Add period'});addp.onclick=async()=>{let t=prompt('Period time (24h, e.g. 09:00):');if(!t)return;t=t.trim();if(/^\d:\d\d$/.test(t))t='0'+t;if(!/^\d\d:\d\d$/.test(t))return toast('Use HH:MM like 09:00');await ttSetPeriods([...ttPeriods(),t]);renderGrid()};
-  bar.append(wk,cwNote,addp);{const imp=el('button',{className:'addp',textContent:'\ud83d\udce5 Import Yavneh',style:'margin-left:0'});imp.onclick=importYavneh;bar.append(imp)}
+  bar.append(wk,cwNote,addp);if(me.num===ADMIN){const imp=el('button',{className:'addp',textContent:'\ud83d\udce5 Import Yavneh',style:'margin-left:0'});imp.onclick=importYavneh;bar.append(imp)}
   if(ttClip){const pb=el('div',{className:'pastebar'});pb.append(el('span',{},'\ud83d\udccb Copied: '+ttClip.title+(ttClip.loc?' \u00b7 '+ttClip.loc:'')+' \u2014 tap slots to paste'));const done=el('button',{textContent:'Done'});done.onclick=()=>{ttClip=null;renderGrid()};pb.append(done);bar.append(pb)}
   const wrap=$('ttGridWrap');wrap.textContent='';wrap.classList.toggle('pasting',!!ttClip);const periods=ttPeriods();
   if(!periods.length){wrap.append(el('div',{className:'empty'},'Tap \u201c+ Add period\u201d to add your lesson times, then tap a cell to fill it in.'));return}
