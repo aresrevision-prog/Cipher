@@ -1102,7 +1102,11 @@ async function importYavneh(){if(!confirm('Load the Yavneh timetable (Week A + W
 4|08:55|Maths|10PM1/Ma|Mr A Klien|213
 4|10:00|Biology|10T1/Bi|Mrs S Spector|104
 4|11:25|Religious studies|10DJ/Rs|Mrs D Jacobson|505
-4|13:10|Chemistry|10T1/Ch|Mr R Territt|106`);
+4|13:10|Chemistry|10T1/Ch|Mr R Territt|106
+5|08:40|PSHCE|10H/Pc|Mr M Cripps|113
+5|09:45|PE|10QE2/BPe|Mr J Farrell|GYM
+5|11:20|English|10PE4/En|Ms H Gibson|202
+5|12:25|Maths|10PM1/Ma|Mr A Klien|213`);
   const B=mk('B',`
 1|08:55|Physics|10T1/Ph|Mr S Bond|103
 1|10:00|Geography|10C/Gg1|Mr M Cripps|316
@@ -1123,13 +1127,12 @@ async function importYavneh(){if(!confirm('Load the Yavneh timetable (Week A + W
 4|10:00|English|10PE4/En|Ms H Gibson|202
 4|11:25|Maths|10PM1/Ma|Mr A Klien|213
 4|13:10|Biology|10T1/Bi|Mrs S Spector|104
-4|14:30|Religious studies|10DJ/Rs|Mrs D Jacobson|505`);
-  const F=mk('both',`
+4|14:30|Religious studies|10DJ/Rs|Mrs D Jacobson|505
 5|08:40|PSHCE|10H/Pc|Mr M Cripps|113
 5|09:45|Geography|10C/Gg1|Mr M Cripps|316
 5|11:20|PE|10QE2/BPe|Mr J Farrell|GYM
 5|12:25|English|10PE4/En|Ms H Gibson|202`);
-  const all=[...A,...B,...F];const periods=[...new Set(all.map(e=>e.time))].sort();
+  const all=[...A,...B];const periods=[...new Set(all.map(e=>e.time))].sort();
   me.settings={...me.settings,timetable:all,ttPeriods:periods,weekAnchor:mondayMs(new Date(2026,10,23,12,0,0))};
   await saveProfile({settings:me.settings});gridWeek=currentWeek();renderGrid();toast('\u2705 Yavneh timetable loaded \u2014 now Week '+currentWeek())}
 function openTimetable(){const sel=$('ttDay');if(!sel.options.length){for(const[v,l]of[['1','Monday'],['2','Tuesday'],['3','Wednesday'],['4','Thursday'],['5','Friday'],['6','Saturday'],['0','Sunday'],['wd','Every weekday'],['all','Every day']])sel.append(el('option',{value:v},l))}$('tt').classList.remove('hide');gridWeek=currentWeek();ttViews('grid')}
