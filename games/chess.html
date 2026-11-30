@@ -263,8 +263,22 @@ $('skinBtn').onclick=()=>{renderSkins();$('skinOv').classList.add('show');};
 $('skinClose').onclick=()=>$('skinOv').classList.remove('show');
 $('skinOv').onclick=e=>{if(e.target===$('skinOv'))$('skinOv').classList.remove('show');};
 $('soundBtn').onclick=()=>{cfg.muted=!cfg.muted;saveCfg();$('soundBtn').textContent=cfg.muted?'🔇':'🔊';if(!cfg.muted)snd('move');};
+/* measure real container and size the board in px (never trust vh/vw in the shell iframe) */
+function fitBoard(){
+  const cw=Math.min(document.documentElement.clientWidth,document.body.clientWidth||1e9);
+  const vh=window.innerHeight||document.documentElement.clientHeight;
+  const bar=document.querySelector('.bar');const barH=bar?bar.getBoundingClientRect().height:60;
+  const wide=cw>=820;let size;
+  if(wide)size=Math.min(cw-352-30,vh-barH-30,560);
+  else size=Math.min(cw-20,vh-barH-140,560);
+  size=Math.max(210,Math.floor(size));
+  if(size!==fitBoard._s){fitBoard._s=size;document.documentElement.style.setProperty('--bw',size+'px');}
+}
+window.addEventListener('resize',fitBoard);
+if(window.ResizeObserver){try{new ResizeObserver(()=>fitBoard()).observe(document.body);}catch(e){}}
 /* init */
-$('soundBtn').textContent=cfg.muted?'🔇':'🔊';applySkin();renderBots();build();render();
+$('soundBtn').textContent=cfg.muted?'🔇':'🔊';applySkin();renderBots();build();fitBoard();render();
+[80,250,600].forEach(t=>setTimeout(fitBoard,t));
 if(mode==='ai'&&state.turn===aiSide())setTimeout(aiMove,400);
 </script>
 </body></html>
