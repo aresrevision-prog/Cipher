@@ -3,7 +3,7 @@
 <title>Cipher Chess</title>
 <style>
 :root{--bg:#171816;--panel:#242622;--line:#3b3d36;--ink:#e8e5dc;--mute:#aaa99d;--acc:#a2ad99;--acc2:#818e7b;
---lt:#e7f0e4;--dk:#3f9d6b;--sel:#f6e05e;--dot:rgba(20,30,24,.34);--chk:#ff5a5a;--last:rgba(246,224,94,.45);
+--lt:#d8d5c8;--dk:#788879;--sel:#c9b987;--dot:rgba(35,43,37,.38);--chk:#a86f69;--last:rgba(190,174,126,.38);
 --bw:min(92vw,84vh,540px)}
 *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif}
 html,body{min-height:100%}
@@ -15,11 +15,11 @@ html,body{min-height:100%}
 body{background:radial-gradient(130% 120% at 50% 0%,#30312b 0%,var(--bg) 66%);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 14px calc(18px + env(safe-area-inset-bottom));overflow-x:hidden}
 .bar{display:flex;align-items:center;gap:10px;width:100%;max-width:920px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px}
-.logo .cp{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#06281b;font-size:17px;box-shadow:0 3px 12px #2ee89f55}
+.logo .cp{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#20231e;font-size:17px;box-shadow:0 3px 12px #a2ad9940}
 .spacer{flex:1}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}
 .seg button{background:transparent;border:none;border-radius:0;padding:9px 13px;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
-.seg button.on{background:var(--acc);color:#06281b}
+.seg button.on{background:var(--acc);color:#20231e}
 .icon{width:40px;height:40px;display:grid;place-items:center;font-size:18px;background:var(--panel);border:1px solid var(--line);border-radius:11px;cursor:pointer}
 .icon:active{transform:scale(.94)}
 .status{width:100%;max-width:var(--bw);display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;min-height:44px}
@@ -312,12 +312,12 @@ function initChess3D(){
     for(let i=0;i<64;i++){
       const tile=squares[i],base=((file(i)+rank(i))%2)?theme.dk:theme.lt;
       let color=base;
-      if(i===sel)color='#e8c84f';
-      else if(hist.length&&hist[hist.length-1].m&&(i===hist[hist.length-1].m.from||i===hist[hist.length-1].m.to))color='#c7b45d';
-      else if(inCheck(state,state.turn)&&i===kingIdx(state.b,state.turn))color='#d44d49';
+      if(i===sel)color='#c6ad72';
+      else if(hist.length&&hist[hist.length-1].m&&(i===hist[hist.length-1].m.from||i===hist[hist.length-1].m.to))color='#b5a27a';
+      else if(inCheck(state,state.turn)&&i===kingIdx(state.b,state.turn))color='#a96f68';
       tile.material.color.set(color);
       const isTarget=sel>=0&&legalFor.some(m=>m.to===i);
-      if(isTarget){const dot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.025,24),new THREE.MeshStandardMaterial({color:'#0a3827',transparent:true,opacity:.72}));dot.position.set(file(i)-3.5,.105,rank(i)-3.5);markers.add(dot);}
+      if(isTarget){const dot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.025,24),new THREE.MeshStandardMaterial({color:'#596b5c',transparent:true,opacity:.72}));dot.position.set(file(i)-3.5,.105,rank(i)-3.5);markers.add(dot);}
       const p=state.b[i];if(p!=='.'){const model=makePiece(p);model.position.set(file(i)-3.5,.09,rank(i)-3.5);pieces.add(model);}
     }
     cameraUpdate();
