@@ -3,8 +3,8 @@
 <title>Cipher Chess</title>
 <style>
 :root{--bg:#171816;--panel:#242622;--line:#3b3d36;--ink:#e8e5dc;--mute:#aaa99d;--acc:#a2ad99;--acc2:#818e7b;
---lt:#d8d5c8;--dk:#788879;--sel:#c9b987;--dot:rgba(35,43,37,.38);--chk:#a86f69;--last:rgba(190,174,126,.38);
---bw:min(92vw,84vh,540px)}
+--lt:#e2dfd3;--dk:#718273;--sel:#d1b36f;--dot:rgba(24,35,29,.58);--chk:#b66f68;--last:rgba(190,174,126,.42);
+--bw:min(94vw,88vh,600px)}
 *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif}
 html,body{min-height:100%}
 .app{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start;width:100%;max-width:100%}
@@ -45,8 +45,8 @@ body{background:radial-gradient(130% 120% at 50% 0%,#30312b 0%,var(--bg) 66%);co
 .sqr.l .co{color:#00000055}.sqr.d .co{color:#ffffff9a}
 .cf{bottom:2px;right:4px}.cr{top:2px;left:4px}
 .pc{font-size:calc(var(--bw)*0.105);line-height:1;pointer-events:none;transition:transform .09s}
-.pc.w{color:var(--pw,#fcfdfb);text-shadow:0 1px 0 #0003,0 0 2px #0006,0 2px 4px #0005,0 0 1px #556}
-.pc.b{color:var(--pb,#1b2320);text-shadow:0 1px 0 #fff2,0 1px 3px #0007}
+.pc.w{color:var(--pw,#fcfdfb);text-shadow:0 1px 0 #0008,0 2px 5px #0008,0 0 1px #263027}
+.pc.b{color:var(--pb,#1b2320);text-shadow:0 1px 0 #fff7,0 1px 3px #0009,0 0 1px #e4e0d5}
 .sqr.sel::after{content:"";position:absolute;inset:0;background:var(--last);box-shadow:inset 0 0 0 4px var(--sel)}
 .sqr.last::after{content:"";position:absolute;inset:0;background:var(--last)}
 .sqr.mv .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:var(--dot)}
@@ -102,7 +102,7 @@ button.btn.primary{background:linear-gradient(140deg,var(--acc),var(--acc2));col
       <div class="caphd" style="margin-top:6px">White captured</div><div class="cap" id="capW"></div></div>
       <div class="moves" id="moveLog"></div>
     </div>
-    <div class="hint" id="hint">Drag the board to orbit · scroll to zoom · tap a piece, then a square to move. Flip changes your view.</div>
+    <div class="hint" id="hint">Tap one of your pieces, then tap a highlighted square to move. Drag to rotate · scroll to zoom.</div>
   </div>
 </div>
 
@@ -303,7 +303,7 @@ function initChess3D(){
     const band=part(new THREE.TorusGeometry(.29,.025,8,32),mats.gold,0,.18,0);band.rotation.x=Math.PI/2;group.add(band);
     return group;
   }
-  const target=new THREE.Vector3(0,.05,0);let yaw=.48,pitch=.63,distance=19,drag=null;
+  const target=new THREE.Vector3(0,.05,0);let yaw=.48,pitch=.68,distance=17.5,drag=null;
   function resize(){const w=canvas.clientWidth||540,h=canvas.clientHeight||540;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   function cameraUpdate(){const a=yaw+(flip?Math.PI:0);camera.position.set(Math.sin(a)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(a)*Math.cos(pitch)*distance);camera.lookAt(target);}
   function sync(){
@@ -312,12 +312,12 @@ function initChess3D(){
     for(let i=0;i<64;i++){
       const tile=squares[i],base=((file(i)+rank(i))%2)?theme.dk:theme.lt;
       let color=base;
-      if(i===sel)color='#c6ad72';
-      else if(hist.length&&hist[hist.length-1].m&&(i===hist[hist.length-1].m.from||i===hist[hist.length-1].m.to))color='#b5a27a';
-      else if(inCheck(state,state.turn)&&i===kingIdx(state.b,state.turn))color='#a96f68';
+      if(i===sel)color='#b99b60';
+      else if(hist.length&&hist[hist.length-1].m&&(i===hist[hist.length-1].m.from||i===hist[hist.length-1].m.to))color='#9aa894';
+      else if(inCheck(state,state.turn)&&i===kingIdx(state.b,state.turn))color='#b66f68';
       tile.material.color.set(color);
       const isTarget=sel>=0&&legalFor.some(m=>m.to===i);
-      if(isTarget){const dot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.025,24),new THREE.MeshStandardMaterial({color:'#596b5c',transparent:true,opacity:.72}));dot.position.set(file(i)-3.5,.105,rank(i)-3.5);markers.add(dot);}
+      if(isTarget){const x=file(i)-3.5,z=rank(i)-3.5;const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,10,32),new THREE.MeshBasicMaterial({color:'#f3ead2'}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.125,z);markers.add(ring);const dot=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.035,24),new THREE.MeshBasicMaterial({color:'#657b68'}));dot.position.set(x,.115,z);markers.add(dot);}
       const p=state.b[i];if(p!=='.'){const model=makePiece(p);model.position.set(file(i)-3.5,.09,rank(i)-3.5);pieces.add(model);}
     }
     cameraUpdate();
@@ -327,7 +327,7 @@ function initChess3D(){
   canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;drag.moved+=Math.abs(dx)+Math.abs(dy);if(drag.moved>5){yaw-=dx*.009;pitch=Math.max(.25,Math.min(1.25,pitch+dy*.007));cameraUpdate();}drag.lastX=e.clientX;drag.lastY=e.clientY;});
   canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=drag.moved;drag=null;if(moved<7){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(squares,false)[0];if(hit)onSquare(hit.object.userData.index);}});
-  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(13,Math.min(27,distance+(e.deltaY>0?1:-1)));cameraUpdate();},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(12,Math.min(23,distance+(e.deltaY>0?1:-1)));cameraUpdate();},{passive:false});
   window.addEventListener('resize',resize);chess3D={renderer,scene,camera,sync,resize};resize();sync();animate();
 }
 function syncChess3D(){if(chess3D)chess3D.sync();}
@@ -397,8 +397,8 @@ function fitBoard(){
   const vh=window.innerHeight||document.documentElement.clientHeight;
   const bar=document.querySelector('.bar');const barH=bar?bar.getBoundingClientRect().height:60;
   const wide=cw>=820;let size;
-  if(wide)size=Math.min(cw-352-30,vh-barH-30,560);
-  else size=Math.min(cw-20,vh-barH-140,560);
+  if(wide)size=Math.min(cw-352-30,vh-barH-30,600);
+  else size=Math.min(cw-16,vh-barH-118,600);
   size=Math.max(210,Math.floor(size));
   if(size!==fitBoard._s){fitBoard._s=size;document.documentElement.style.setProperty('--bw',size+'px');}
 }
