@@ -218,19 +218,19 @@ function initChess3D(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
   const scene=new THREE.Scene();scene.background=new THREE.Color('#252722');scene.fog=new THREE.Fog('#252722',19,36);
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  scene.add(new THREE.HemisphereLight('#e5e1d5','#51463b',1.05));
-  const keyLight=new THREE.DirectionalLight('#f3e7d2',1.75);keyLight.position.set(-5,11,7);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1536,1536);keyLight.shadow.camera.left=-11;keyLight.shadow.camera.right=11;keyLight.shadow.camera.top=11;keyLight.shadow.camera.bottom=-11;scene.add(keyLight);
-  const warm=new THREE.PointLight('#d7b58a',32,19,2);warm.position.set(0,6.4,0);scene.add(warm);
-  const rim=new THREE.DirectionalLight('#b6c0b3',.42);rim.position.set(7,6,-8);scene.add(rim);
+  scene.add(new THREE.HemisphereLight('#d8d4c8','#51463b',.82));
+  const keyLight=new THREE.DirectionalLight('#e8dfce',1.15);keyLight.position.set(-5,11,7);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1536,1536);keyLight.shadow.camera.left=-11;keyLight.shadow.camera.right=11;keyLight.shadow.camera.top=11;keyLight.shadow.camera.bottom=-11;scene.add(keyLight);
+  const warm=new THREE.PointLight('#c9ad86',13,19,2);warm.position.set(0,6.4,0);scene.add(warm);
+  const rim=new THREE.DirectionalLight('#b6c0b3',.28);rim.position.set(7,6,-8);scene.add(rim);
   const floorMat=new THREE.MeshStandardMaterial({color:'#51483d',roughness:.82});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),floorMat);
   floor.rotation.x=-Math.PI/2;floor.position.y=-.9;floor.receiveShadow=true;scene.add(floor);
   // A quiet, warm chess-club room with panelled walls, timber trim and framed details.
-  const wallMat=new THREE.MeshStandardMaterial({color:'#777367',roughness:.92});
-  const panelMat=new THREE.MeshStandardMaterial({color:'#514c42',roughness:.8});
+  const wallMat=new THREE.MeshStandardMaterial({color:'#69675f',roughness:.96});
+  const panelMat=new THREE.MeshStandardMaterial({color:'#48463f',roughness:.88});
   const trimMat=new THREE.MeshStandardMaterial({color:'#302c25',roughness:.62});
   function wall(w,h,x,y,z,ry=0,mat=wallMat){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m;}
   wall(18,10,0,4.1,-9,0);wall(18,10,-9,4.1,0,Math.PI/2);wall(18,10,9,4.1,0,-Math.PI/2);
@@ -245,7 +245,7 @@ function initChess3D(){
   const art=new THREE.Mesh(new THREE.PlaneGeometry(2.28,1.23),artMat);art.position.set(0,5.05,-8.68);scene.add(art);
   const artStripe=new THREE.Mesh(new THREE.BoxGeometry(1.45,.06,.025),new THREE.MeshStandardMaterial({color:'#c0a47b'}));artStripe.position.set(0,5.02,-8.64);scene.add(artStripe);
   const lampMat=new THREE.MeshStandardMaterial({color:'#c4a77d',emissive:'#765a34',emissiveIntensity:.28});
-  for(const x of[-6.8,6.8]){const base=new THREE.Mesh(new THREE.BoxGeometry(.18,.55,.16),trimMat);base.position.set(x,4.3,-8.78);scene.add(base);const shade=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),lampMat);shade.scale.set(.7,1.25,.7);shade.position.set(x,4.65,-8.7);scene.add(shade);const glow=new THREE.PointLight('#d6b27e',7,6,2);glow.position.set(x,4.5,-7.8);scene.add(glow);}
+  for(const x of[-6.8,6.8]){const base=new THREE.Mesh(new THREE.BoxGeometry(.18,.55,.16),trimMat);base.position.set(x,4.3,-8.78);scene.add(base);const shade=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),lampMat);shade.scale.set(.7,1.25,.7);shade.position.set(x,4.65,-8.7);scene.add(shade);const glow=new THREE.PointLight('#c9ad86',2.5,6,2);glow.position.set(x,4.5,-7.8);scene.add(glow);}
   // Timber floor inlays help the room read as a real interior.
   for(let z=-8;z<=8;z+=2){const seam=new THREE.Mesh(new THREE.BoxGeometry(32,.012,.025),new THREE.MeshStandardMaterial({color:'#746858',roughness:1}));seam.position.set(0,-.885,z);scene.add(seam);}
   const table=new THREE.Mesh(new THREE.BoxGeometry(9.35,.48,9.35),new THREE.MeshStandardMaterial({color:'#35241b',roughness:.42,metalness:.12}));
@@ -279,14 +279,14 @@ function initChess3D(){
   const squares=[],pieces=new THREE.Group(),markers=new THREE.Group();scene.add(pieces,markers);
   const squareGeo=new THREE.BoxGeometry(1.11,.18,1.11);
   for(let i=0;i<64;i++){
-    const mat=new THREE.MeshStandardMaterial({color:((file(i)+rank(i))%2)?'#367b5b':'#e7d7b6',roughness:.55,metalness:.04});
+    const mat=new THREE.MeshStandardMaterial({color:((file(i)+rank(i))%2)?'#718273':'#d8d0bd',roughness:.62,metalness:.01});
     const tile=new THREE.Mesh(squareGeo,mat);tile.position.set(file(i)-3.5,-.015,rank(i)-3.5);tile.receiveShadow=true;tile.castShadow=true;tile.userData.index=i;scene.add(tile);squares.push(tile);
   }
   const mats={
-    w:new THREE.MeshStandardMaterial({color:'#e4ddcc',roughness:.34,metalness:.06}),
-    b:new THREE.MeshStandardMaterial({color:'#343936',roughness:.32,metalness:.14}),
-    gold:new THREE.MeshStandardMaterial({color:'#9b886b',metalness:.52,roughness:.34}),
-    gem:new THREE.MeshStandardMaterial({color:'#829187',metalness:.24,roughness:.38})
+    w:new THREE.MeshStandardMaterial({color:'#eee8d9',roughness:.48,metalness:.02}),
+    b:new THREE.MeshStandardMaterial({color:'#292d2a',roughness:.5,metalness:.04}),
+    gold:new THREE.MeshStandardMaterial({color:'#81745f',metalness:.24,roughness:.52}),
+    gem:new THREE.MeshStandardMaterial({color:'#748477',metalness:.12,roughness:.52})
   };
   const geo={base:new THREE.CylinderGeometry(.34,.39,.12,32),foot:new THREE.CylinderGeometry(.25,.29,.12,32),stem:new THREE.CylinderGeometry(.12,.19,.35,24),orb:new THREE.SphereGeometry(.19,24,16),small:new THREE.SphereGeometry(.105,18,12),crown:new THREE.ConeGeometry(.23,.28,8),rook:new THREE.BoxGeometry(.48,.28,.48),crossV:new THREE.BoxGeometry(.075,.42,.075),crossH:new THREE.BoxGeometry(.3,.075,.075),horse:new THREE.ConeGeometry(.2,.48,5)};
   function part(g,m,x,y,z,rx=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.x=rx;o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;return o;}
