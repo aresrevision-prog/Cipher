@@ -6,7 +6,7 @@
 <title>Cipher</title>
 <meta name="theme-color" content="#10b981">
 <meta name="description" content="Private, end-to-end encrypted messaging">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -185,10 +185,11 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:va
 .mem span{flex:1;font-weight:500}
 #back{display:none}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
-@media (max-width:700px){#side{width:100%;border:0}#app.chat #side{display:none}#app:not(.chat) #main{display:none}#back{display:inline-flex}.m{max-width:84%}}
+@media (max-width:700px){#side{width:100%;border:0}#app.chat #side{display:none}#app:not(.chat) #main{display:none}#back{display:inline-flex}.m{max-width:85%}#side .bar,#main .bar{padding-top:max(12px,env(safe-area-inset-top))}.toolbar{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}.toolbar::-webkit-scrollbar{display:none}.toolbar button{flex:none}.toolbar button,.tabs button{min-height:44px}.ghead{padding-top:max(14px,env(safe-area-inset-top))}#composer{padding-bottom:max(14px,env(safe-area-inset-bottom))}.card{max-width:100%;border-radius:20px;padding:22px}#gGrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}#aiMsgs{padding:14px}.aimsg{max-width:88%}}#instBanner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:11px;background:var(--solid);border:1px solid var(--acc);border-radius:15px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.4)}#instBanner .ic{width:38px;height:38px;flex:none;border-radius:10px;background:linear-gradient(145deg,#2ee89f,#0a8f54);display:grid;place-items:center;font-size:20px}#instBanner .grow{flex:1;min-width:0;font-size:13px}#instBanner .grow b{display:block;font-size:14px}#instBanner .grow small{color:var(--mute)}#instBanner button{flex:none;box-shadow:none}#instBanner .go{background:var(--acc);color:#06281b;font-weight:700;border-radius:10px;padding:9px 14px}#instBanner .cl{background:transparent;color:var(--mute);padding:6px 8px;font-size:18px}
 </style>
 </head>
 <body>
+<div id="instBanner" class="hide"><div class="ic">📲</div><div class="grow"><b>Install Cipher</b><small>Add to your phone for notifications</small></div><button class="go" id="instGo">Install</button><button class="cl" id="instNo">✕</button></div>
 <div id="boot" class="center"><p style="color:var(--mute)">Loading…</p></div>
 
 <div id="auth" class="center hide"><div class="card">
@@ -938,7 +939,7 @@ $('setBtn').onclick=()=>{
     el('h2',{},'Appearance'),el('label',{},'Theme',theme),
     el('h2',{},'Chat'),el('label',{className:'chk'},ent,'Enter key sends message'),el('label',{className:'chk'},nt,'Notifications for messages and calls'),el('label',{className:'chk'},pv,'Show message text in notifications'),el('label',{className:'chk'},tr,'Timetable reminders (10 & 5 min before)'),el('button',{className:'ghost',style:'color:var(--acc);align-self:flex-start',on:{click:testNote}},'Send a test notification'),
     el('h2',{},'Blocked numbers'),...((me.blocked||[]).length?me.blocked.map(n=>el('div',{className:'mem'},avatar(n,disp(n),false,true),el('span',{},disp(n)+' #'+n),el('button',{className:'danger',style:'padding:6px 10px;font-size:12.5px',on:{click:async e=>{await setBlock(n,false);e.target.closest('.mem').remove()}}},'Unblock'))):[el('p',{},'Nobody blocked')]),
-    el('h2',{},'Security'),p1,p2,pErr,pBtn,el('button',{className:'ghost',style:'color:var(--acc)',on:{click:showTerms}},'Terms & Privacy'),del);
+    ...(isStandalone()?[]:[el('h2',{},'App'),el('button',{className:'ghost',style:'color:var(--acc);align-self:flex-start',on:{click:installApp}},'📲 Install Cipher on this device')]),el('h2',{},'Security'),p1,p2,pErr,pBtn,el('button',{className:'ghost',style:'color:var(--acc)',on:{click:showTerms}},'Terms & Privacy'),del);
 };
 
 /* ---------- chat ---------- */
@@ -1843,6 +1844,22 @@ async function aiSend(){const inp=$('aiInput');const t=inp.value.trim();if(!t||a
 $('aiBtn').onclick=openAI;$('aiBack').onclick=closeAI;$('aiClose').onclick=closeAI;$('aiSendB').onclick=aiSend;
 $('aiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}});
 $('aiInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
+
+/* ===== PWA install ===== */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;maybeShowInstall();});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;const b=$('instBanner');if(b)b.classList.add('hide');});
+function isStandalone(){try{return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}catch(e){return false}}
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream}
+function maybeShowInstall(){const b=$('instBanner');if(!b)return;if(isStandalone()||ls('inst_dismiss')){b.classList.add('hide');return}if(deferredPrompt||isIOS())b.classList.remove('hide')}
+async function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;const b=$('instBanner');if(b)b.classList.add('hide');return}
+  if(isIOS()){modal('\U0001F4F2 Add to Home Screen',el('p',{},'Tap the Share icon in Safari, then "Add to Home Screen". Open Cipher from the new icon, then turn on Notifications in Settings — iPhones only allow notifications once Cipher is installed.'));return}
+  modal('\U0001F4F2 Install Cipher',el('p',{},'Open your browser menu (⋮) and choose "Install app" or "Add to Home screen".'));
+}
+if($('instGo'))$('instGo').onclick=installApp;
+if($('instNo'))$('instNo').onclick=()=>{ls('inst_dismiss','1');$('instBanner').classList.add('hide')};
+setTimeout(maybeShowInstall,2000);
 </script>
 </body>
 </html>
