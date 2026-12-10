@@ -1723,6 +1723,8 @@ let gFolder='';function renderGames(){const G=$('gGrid');G.textContent='';
   if(!inT){const n=list.filter(g=>g.test).length;if(n)G.append(el('div',{className:'gcard',on:{click:()=>{gFolder='test';renderGames()}}},el('div',{className:'gico'},'🧪'),el('b',{},'Test games'),el('div',{className:'play'},n+' games ▸')))}}
 let popWin=null;
 function closePopGame(){try{if(popWin&&!popWin.closed)popWin.close()}catch(e){}popWin=null;const b=$('popBar');if(b)b.remove()}
+addEventListener('pagehide',()=>{try{if(popWin&&!popWin.closed)popWin.close()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&popWin&&!popWin.closed){try{popWin.focus()}catch(e){}}});
 function openPopGame(name,u){closePopGame();const W=Math.min(1100,screen.availWidth-80),H=Math.min(760,screen.availHeight-80),L=Math.round((screen.availWidth-W)/2),T=Math.round((screen.availHeight-H)/2);
   popWin=window.open(u,'cipher_game','popup=yes,width='+W+',height='+H+',left='+L+',top='+T);
   if(!popWin){window.open(u,'_blank','noopener');return}try{popWin.opener=null}catch(e){}
