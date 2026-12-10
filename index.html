@@ -515,7 +515,7 @@ function getBanner(){if(bannerPng)return bannerPng;try{const W=1024,H=330,c=docu
   x.globalAlpha=.9;x.font='700 42px system-ui,Arial,sans-serif';x.fillText('\uD83D\uDD12 end\u2011to\u2011end encrypted',68,H/2+92);x.globalAlpha=1;
   return bannerPng=c.toDataURL('image/png')}catch(e){return null}}
 function notifPreview(m){if(m.k==='t')return m.v.length>140?m.v.slice(0,140)+'\u2026':m.v;if(m.k==='s')return m.img?'Sticker':m.v;if(m.k==='i')return '\uD83D\uDCF7 Photo';if(m.vo)return '\uD83C\uDFA4 Voice message';if(m.k==='f')return '\uD83D\uDCCE '+(m.nm||'File');if(m.k==='c')return '\uD83D\uDCDE Call';return 'New message'}
-const VAPID_PUBLIC='BA1Cfx5hOeYKTy1hZb9ZVTaCOo-K0ImUVFjUUYQE-HGpcImKIMrADQbsL19zMMsAcwAG8qK9-kKB9JQ_73hj11k';
+const VAPID_PUBLIC='BOvYDRzBX91toJg4SSZoWQfCoe9KT_Jmi6e88l8P-YgCWat7bTUXyVzLe_1F_1jZSRHrPvYwtKj63xX1nwVEwN8';
 function urlB64ToUint8(b){const pad='='.repeat((4-b.length%4)%4);const r=atob((b+pad).replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
 async function subscribePush(){try{if(!('serviceWorker'in navigator)||!('PushManager'in window)||!window.DB||Notification.permission!=='granted')return;
   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
