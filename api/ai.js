@@ -35,14 +35,20 @@ module.exports = async (req, res) => {
     generationConfig = { temperature: 0.7, maxOutputTokens: 1200 };
   }
 
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key);
+  const models = [model, 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-1.5-flash'];
+  const payload = JSON.stringify({ contents, systemInstruction, generationConfig });
   try {
-    const r = await fetch(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents, systemInstruction, generationConfig })
-    });
-    const j = await r.json();
-    if (!r.ok) { res.status(502).json({ error: (j.error && j.error.message) || 'AI error' }); return; }
+    let j = null, ok = false, lastErr = 'AI error';
+    for (const mdl of models) {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + mdl + ':generateContent?key=' + encodeURIComponent(key);
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: payload });
+      j = await r.json();
+      if (r.ok) { ok = true; break; }
+      lastErr = (j && j.error && j.error.message) || 'AI error';
+      // Only try the next model when THIS model is the problem (not found / unsupported); stop on key/quota errors.
+      if (!/not found|not supported|does not exist|unsupported|invalid model/i.test(lastErr)) break;
+    }
+    if (!ok) { res.status(502).json({ error: lastErr }); return; }
     const out = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [])
       .map(p => p.text || '').join('').trim();
     if (mode === 'timetable') {
