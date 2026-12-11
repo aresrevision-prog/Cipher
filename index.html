@@ -586,13 +586,14 @@ async function sendRequest(num,nick){
   if(isFriend(num)||hasChat(num)){if(nick)await addContact(num,nick);openChat(num);return 'open'}
   if(nick)ls('pnick_'+num,nick);
   await db.doc('requests/'+num+'/in/'+me.num).set({from:me.num,who:disp(me.num),t:Date.now()});return 'sent'}
-async function acceptReq(r){try{const t=Date.now();
+async function acceptReq(r){reqIn=reqIn.filter(x=>x.from!==r.from);reqBadge();renderRequests();
+  try{const t=Date.now();
+    await db.doc('requests/'+me.num+'/in/'+r.from).delete();
     await db.doc('friends/'+me.num+'/list/'+r.from).set({who:r.who||r.from,t});
     await db.doc('friends/'+r.from+'/list/'+me.num).set({who:disp(me.num),t});
     await addContact(r.from,r.who);
-    await db.doc('requests/'+me.num+'/in/'+r.from).delete();
     toast('\uD83E\uDD1D You and '+disp(r.from)+' are now connected')}catch(e){toast('Could not accept')}}
-async function declineReq(r){try{await db.doc('requests/'+me.num+'/in/'+r.from).delete()}catch(e){}}
+async function declineReq(r){reqIn=reqIn.filter(x=>x.from!==r.from);reqBadge();renderRequests();try{await db.doc('requests/'+me.num+'/in/'+r.from).delete()}catch(e){}}
 function reqBadge(){const b=document.querySelector('#side .tabs button[data-tab="contacts"]');if(b)b.classList.toggle('hasreq',reqIn.length>0)}
 function renderRequests(){const R=$('reqList');if(!R)return;R.textContent='';if(!reqIn.length){R.classList.add('hide');return}R.classList.remove('hide');
   R.append(el('div',{className:'reqh'},'Friend requests'));
