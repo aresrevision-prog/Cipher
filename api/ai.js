@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (_) { body = {}; } }
   const { mode, messages, image, text } = body || {};
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-3.5-flash';
 
   let contents, systemInstruction, generationConfig;
   if (mode === 'timetable') {
@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     generationConfig = { temperature: 0.7, maxOutputTokens: 1200 };
   }
 
-  const models = [model, 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-1.5-flash'];
+  const models = [model, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
   const payload = JSON.stringify({ contents, systemInstruction, generationConfig });
   try {
     let j = null, ok = false, lastErr = 'AI error';
