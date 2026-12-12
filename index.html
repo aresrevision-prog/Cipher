@@ -346,14 +346,14 @@ function launchConsole(){if(!me||me.num!==ADMIN)return;var a=ls('cipher_launchA'
   arm.onclick=async function(){if(k1.value!==a||k2.value!==b){k1.value='';k2.value='';return toast('❌ Key mismatch — launch aborted')}var off=!killState;try{await db.doc('sys/kill').set({off:off,by:me.num,t:Date.now()});killState=off;applyKill();closeModal();toast(off?'🚀 LAUNCH — Cipher deactivated':'✓ Stand down — Cipher online')}catch(e){toast('Launch failed')}};
   modal('🚀 Launch control',stat,el('p',{},killState?'Enter both keys to bring Cipher back online.':'Two keys required to take Cipher offline for everyone.'),k1,k2,arm)}
 let _silo=null;
-async function openSilo(){if(!me||me.num!==ADMIN)return;if(!window.THREE){try{await loadScript('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js')}catch(e){}}if(!window.THREE){toast('3D not available here — opening panel');return openAdminFlat()}$('silo').classList.remove('hide');try{startSilo()}catch(e){console.error('silo',e);stopSilo();openAdminFlat()}}
+async function openSilo(){if(!me||me.num!==ADMIN)return;if(!window.THREE){try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')}catch(e){}}if(!window.THREE){try{await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')}catch(e){}}if(!window.THREE){toast('3D not available here — opening panel');return openAdminFlat()}$('silo').classList.remove('hide');try{startSilo()}catch(e){console.error('silo',e);toast('Silo error: '+((e&&e.message)||e));stopSilo();openAdminFlat()}}
 function stopSilo(){if(_silo){cancelAnimationFrame(_silo.raf);removeEventListener('resize',_silo.onresize);removeEventListener('keydown',_silo.kd);removeEventListener('keyup',_silo.ku);removeEventListener('mousemove',_silo.onmove);if(document.pointerLockElement)document.exitPointerLock&&document.exitPointerLock();try{_silo.renderer.dispose()}catch(e){}_silo=null}$('silo').classList.add('hide')}
 function startSilo(){var THREE=window.THREE,host=$('silo');host.innerHTML='';
-  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0f0d);scene.fog=new THREE.Fog(0x0a0f0d,7,30);
+  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0f0d);scene.fog=new THREE.Fog(0x0a0f0d,12,55);
   var cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,120);cam.position.set(0,1.6,5);cam.rotation.order='YXZ';
   var renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
-  scene.add(new THREE.AmbientLight(0x6a746c,0.55));
-  var l1=new THREE.PointLight(0x9fffd0,0.9,50);l1.position.set(0,5,2);scene.add(l1);
+  scene.add(new THREE.AmbientLight(0x8a948c,0.95));scene.add(new THREE.HemisphereLight(0xbfe9d0,0x20241f,0.6));
+  var l1=new THREE.PointLight(0x9fffd0,1.2,60);l1.position.set(0,5,2);scene.add(l1);var l3=new THREE.PointLight(0xffffff,0.7,50);l3.position.set(5,4,3);scene.add(l3);
   var l2=new THREE.PointLight(0xff5533,0.7,22);l2.position.set(-6,3,-6);scene.add(l2);
   var W=16,D=16,H=6.5;
   scene.add(new THREE.Mesh(new THREE.BoxGeometry(W,H,D),new THREE.MeshStandardMaterial({color:0x2b332e,roughness:.95,metalness:.1,side:THREE.BackSide})));
