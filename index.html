@@ -2021,7 +2021,7 @@ async function uploadShort(blob,fx,capArg,meta){if(!blob)return;if(blob.size>60*
     const url=DB.sb.storage.from('clips').getPublicUrl(path).data.publicUrl;
     await db.collection('clips').add({by:me.num,who:disp(me.num),url,file:path,cap,fx:fx||[],t:Date.now(),likes:0,...(meta||{})});
     toast('✅ Posted');await loadShorts();
-  }catch(e){console.error('short upload',e);const m=(e&&(e.message||e.error||e.statusText))||'unknown error';toast(/bucket|not found|exist/i.test(m)?'Upload failed — create the "clips" storage bucket in Supabase':('Upload failed: '+m));}}
+  }catch(e){console.error('short upload',e);const m=(e&&(e.message||e.error||e.statusText||e.name))||'unknown';const sc=(e&&(e.statusCode||e.status))?(' ['+(e.statusCode||e.status)+']'):'';toast('Upload failed: '+m+sc);}}
 function postCard(){const t=el('input',{placeholder:'Headline',maxLength:70}),b=el('textarea',{placeholder:'News, a fact, a cool link…',rows:4,style:'width:100%;resize:vertical;font-family:inherit'});
   const go=el('button',{style:'width:100%;background:var(--acc);color:#06281b;font-weight:700'},'Post card');
   go.onclick=async()=>{const title=t.value.trim();if(!title)return toast('Add a headline');go.disabled=true;
