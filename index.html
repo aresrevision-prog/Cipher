@@ -2063,6 +2063,7 @@ async function openShorts(){$('shorts').classList.remove('hide');loadFollowing()
 function closeShorts(){$('shorts').classList.add('hide');if(shObs){shObs.disconnect();shObs=null}$('shFeed').querySelectorAll('video').forEach(v=>{try{v.pause()}catch(e){}})}
 async function loadShorts(){const F=$('shFeed');F.innerHTML='<div class="shload">Loading…</div>';
   try{const sn=await db.collection('clips').orderBy('t','desc').limit(50).get();shClips=sn.docs.map(d=>({id:d.id,...d.data()}))}catch(e){shClips=[]}
+  shClips=shClips.map((c,i)=>[c,i+Math.random()*6]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   renderShorts();}
 async function openProfile(num){if(!num||!me)return;num=String(num);const isMe=num===String(me.num);
   let bio='',followers=0,following=0,clips=[];
