@@ -16,7 +16,7 @@ header b{font-size:18px;letter-spacing:.5px}
 .cell.fill{border-color:var(--mute);animation:pop .1s}
 .cell.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .cell.warn{background:var(--warn);border-color:var(--warn);color:#fff}
-.cell.no{background:var(--off);border-color:var(--off);color:#fff}
+.cell.no{background:var(--off);border-color:var(--off);color:#fff}.cell.flip{animation:flip .55s ease both}@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}.cell.win{animation:bnc .55s ease both}@keyframes bnc{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}70%{transform:translateY(-6px)}}.logo{display:flex;align-items:center;gap:9px}.wtile{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#2ea24b,#1c7a38);color:#fff;display:grid;place-items:center;font-weight:900;font-size:21px;box-shadow:0 4px 12px rgba(46,162,75,.45)}.wname{font-size:19px;font-weight:800;letter-spacing:.5px}
 @keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
 #msg{min-height:22px;color:var(--acc);font-weight:700;font-size:14px;text-align:center;padding:2px 10px}
 #done{display:none;flex-direction:column;align-items:center;gap:4px;color:var(--mute);font-size:13px;padding:4px 0 10px}
@@ -30,7 +30,7 @@ header b{font-size:18px;letter-spacing:.5px}
 .key:active{transform:scale(.94)}
 </style></head>
 <body>
-<header><b>WORDLE</b><div class="streak">Streak <span id="st">0</span> <small>· best <span id="bst">0</span></small></div></header>
+<header><div class="logo"><span class="wtile">W</span><span class="wname">Wordle</span></div><div class="streak">Streak <span id="st">0</span> <small>· best <span id="bst">0</span></small></div></header>
 <div id="board"></div>
 <div id="msg"></div>
 <div id="done"><b id="doneTitle"></b><span>Next word in <span id="timer">--:--:--</span></span></div>
@@ -52,18 +52,21 @@ function buildKB(){const kb=$("kb");kb.innerHTML="";for(const line of KB){const 
 function mk(label,cls,val){const b=document.createElement("button");b.className="key "+(cls||"");b.textContent=label;b.dataset.k=val;b.onclick=()=>press(val);return b}
 function paintKeys(){document.querySelectorAll(".key").forEach(b=>{const v=b.dataset.k;b.classList.remove("ok","warn","no");if(key[v])b.classList.add(key[v])})}
 
-function colour(guess,r){const a=ans.split(""),res=Array(5).fill("no");
+function colour(guess,r,anim){const a=ans.split(""),res=Array(5).fill("no");
   for(let i=0;i<5;i++)if(guess[i]===a[i]){res[i]="ok";a[i]=null}
   for(let i=0;i<5;i++){if(res[i]==="ok")continue;const j=a.indexOf(guess[i]);if(j>-1){res[i]="warn";a[j]=null}}
-  for(let i=0;i<5;i++){grid[r][i].textContent=guess[i];grid[r][i].classList.add("fill",res[i]);const v=guess[i],rank={no:0,warn:1,ok:2};if(!key[v]||rank[res[i]]>rank[key[v]])key[v]=res[i]}
-  return res.every(x=>x==="ok")}
+  const won=res.every(x=>x==="ok");
+  for(let i=0;i<5;i++){const cl=grid[r][i];cl.textContent=guess[i];cl.classList.add("fill");const v=guess[i],rank={no:0,warn:1,ok:2};if(!key[v]||rank[res[i]]>rank[key[v]])key[v]=res[i];
+    if(anim){cl.style.animationDelay=(i*0.16)+"s";cl.classList.add("flip");(function(c,r2){setTimeout(function(){c.classList.add(r2)},i*160+250)})(cl,res[i])}else{cl.classList.add(res[i])}}
+  if(anim&&won)setTimeout(function(){for(let i=0;i<5;i++){grid[r][i].style.animationDelay=(i*0.08)+"s";grid[r][i].classList.add("win")}},900);
+  return won}
 
 function press(v){if(done)return;
   if(v==="back"){if(col>0){col--;grid[row][col].textContent="";grid[row][col].classList.remove("fill")}return}
   if(v==="enter"){if(col<5){flash("Not enough letters");return}
     const guess=grid[row].map(c=>c.textContent).join("");guesses.push(guess);saveState();
-    const win=colour(guess,row);paintKeys();
-    if(win){finish(true)}else{row++;col=0;if(row>=6)finish(false)}return}
+    const win=colour(guess,row,true);setTimeout(paintKeys,1000);
+    if(win){done=true;setTimeout(function(){finish(true)},650)}else{row++;col=0;if(row>=6){done=true;setTimeout(function(){finish(false)},1000)}}return}
   if(col<5&&/^[A-Z]$/.test(v)){grid[row][col].textContent=v;grid[row][col].classList.add("fill");col++}}
 
 let ftm;function flash(t){$("msg").textContent=t;clearTimeout(ftm);ftm=setTimeout(()=>{if(!done)$("msg").textContent=""},1400)}
@@ -83,7 +86,7 @@ function finish(w){done=true;won=w;
 function report(){try{parent.postMessage({type:"cipherScore",score:best},"*")}catch(e){}}
 
 function saveState(){localStorage.wordleState=JSON.stringify({day:DAY,guesses,done,won})}
-function loadState(){try{const s=JSON.parse(localStorage.wordleState||"{}");if(s.day===DAY&&Array.isArray(s.guesses)){guesses=[];for(const g of s.guesses){colour(g,row);guesses.push(g);if(g===ans)break;row++}paintKeys();if(s.done){done=true;won=s.won;
+function loadState(){try{const s=JSON.parse(localStorage.wordleState||"{}");if(s.day===DAY&&Array.isArray(s.guesses)){guesses=[];for(const g of s.guesses){colour(g,row,false);guesses.push(g);if(g===ans)break;row++}paintKeys();if(s.done){done=true;won=s.won;
   $("msg").textContent=s.won?"Already solved today":("The word was "+ans);
   $("doneTitle").textContent=s.won?("Solved 🔥 "+streak+" day streak"):"Better luck tomorrow";$("done").style.display="flex";}
   return true}}catch(e){}return false}
