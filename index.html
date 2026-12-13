@@ -334,35 +334,51 @@ function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 let killState=false,unsubKill=null,banKilled=false;
 function buildKillScreen(){const ks=$('killScreen');if(!ks||ks.dataset.built)return;ks.dataset.built='1';ks.innerHTML='';ks.append(el('canvas',{className:'killcv'}),el('div',{className:'killtxt'},'Site is Inactive, or does not exist'))}
 let _killRaf=0,_killOnr=null;
-function startKillAnim(){const ks=$('killScreen'),cv=ks&&ks.querySelector('.killcv');if(!cv||_killRaf)return;const ctx=cv.getContext('2d');let W,H,cx,cy,parts=[],stars=[];
+function startKillAnim(){const ks=$('killScreen'),cv=ks&&ks.querySelector('.killcv');if(!cv||_killRaf)return;const ctx=cv.getContext('2d');let W,H,cx,cy,parts=[],stars=[],motes=[];
   const DPR=Math.min(window.devicePixelRatio||1,2);
-  function spawn(){const a=Math.random()*Math.PI*2;return{a,d:Math.max(W,H)*(0.55+Math.random()*0.6),ch:Math.random()<0.5?'1':'0',sp:(1.0+Math.random()*2.2)*DPR,sz:Math.max(12,Math.min(W,H)*0.028)*(0.7+Math.random()*0.7)}}
-  function mkstars(){stars=[];const n=Math.round(W*H/9000);for(let i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.2+0.3)*DPR,ph:Math.random()*6.28,sp:0.5+Math.random()*1.4})}
-  function resize(){const w=ks.clientWidth||innerWidth,h=ks.clientHeight||innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';W=cv.width=Math.round(w*DPR);H=cv.height=Math.round(h*DPR);cx=W/2;cy=H/2;mkstars()}
-  resize();_killOnr=resize;addEventListener('resize',_killOnr);
   const hr=()=>Math.min(W,H)*0.10;
+  function spawn(){const a=Math.random()*Math.PI*2;return{a,d:Math.max(W,H)*(0.55+Math.random()*0.6),ch:Math.random()<0.5?'1':'0',sp:(1.0+Math.random()*2.2)*DPR,sz:Math.max(12,Math.min(W,H)*0.028)*(0.7+Math.random()*0.7)}}
+  function mkstars(){stars=[];const n=Math.round(W*H/7000);for(let i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.2+0.3)*DPR,ph:Math.random()*6.28,sp:0.5+Math.random()*1.4})}
+  function mkmotes(){motes=[];const r=hr(),Rd=r*3.0,n=90;for(let i=0;i<n;i++){const rad=r*1.25+Math.random()*(Rd-r*1.25);motes.push({a:Math.random()*6.28,rad,sp:(0.004+0.9/rad*6)*(0.6+Math.random()*0.8),sz:(0.8+Math.random()*1.8)*DPR,fl:Math.random()*6.28})}}
+  function resize(){const w=ks.clientWidth||innerWidth,h=ks.clientHeight||innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';W=cv.width=Math.round(w*DPR);H=cv.height=Math.round(h*DPR);cx=W/2;cy=H/2;mkstars();mkmotes()}
+  resize();_killOnr=resize;addEventListener('resize',_killOnr);
   const N=Math.min(190,Math.round((W*H)/16000));for(let i=0;i<N;i++)parts.push(spawn());let t=0;
   function frame(){t+=0.016;const r=hr();const Rd=r*3.0;const pulse=0.5+0.5*Math.sin(t*0.8);
-    ctx.fillStyle='rgba(2,3,5,0.34)';ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.globalCompositeOperation='lighter';for(const st of stars){const d=Math.hypot(st.x-cx,st.y-cy);if(d<Rd*0.9)continue;const tw=0.35+0.65*Math.abs(Math.sin(t*st.sp+st.ph));ctx.globalAlpha=tw*0.5;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,7);ctx.fill()}ctx.restore();ctx.globalAlpha=1;
-    ctx.save();ctx.globalCompositeOperation='lighter';const bl=ctx.createRadialGradient(cx,cy,r*0.8,cx,cy,Rd*1.1);bl.addColorStop(0,'rgba(255,170,70,'+(0.10+0.05*pulse)+')');bl.addColorStop(0.5,'rgba(255,140,40,0.05)');bl.addColorStop(1,'rgba(255,120,20,0)');ctx.fillStyle=bl;ctx.fillRect(0,0,W,H);ctx.restore();
-    function diskRing(rx,ry,lw,inner,mid){ctx.save();ctx.translate(cx,cy);ctx.globalCompositeOperation='lighter';
-      for(let i=4;i>=0;i--){ctx.lineWidth=lw*(1+i*1.35);ctx.globalAlpha=i===0?0.95:0.12;
-        const g=ctx.createLinearGradient(-rx,0,rx,0);g.addColorStop(0,'rgba(255,110,20,0)');g.addColorStop(0.26,mid);g.addColorStop(0.5,inner);g.addColorStop(0.74,mid);g.addColorStop(1,'rgba(255,110,20,0)');ctx.strokeStyle=g;
-        ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,7);ctx.stroke()}
-      ctx.restore()}
-    diskRing(Rd*0.95, Rd*0.60, Math.max(2,r*0.08), '#fff6e0', 'rgba(255,180,85,0.55)');
-    diskRing(Rd, Rd*0.16, Math.max(2,r*0.12), '#ffe6b0', 'rgba(255,150,45,0.6)');
+    ctx.fillStyle='rgba(2,6,5,0.33)';ctx.fillRect(0,0,W,H);
+    // starfield with gravitational lensing near the rim
+    ctx.save();ctx.globalCompositeOperation='lighter';for(const st of stars){let x=st.x,y=st.y;const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);
+      if(d<Rd*1.15){const bend=Math.min(1.1,(r*r*1.6)/(d*d+1));const ang=Math.atan2(dy,dx)+bend*0.9;const nd=d+bend*r*1.2;x=cx+Math.cos(ang)*nd;y=cy+Math.sin(ang)*nd;if(nd<r*1.15)continue}
+      const tw=0.35+0.65*Math.abs(Math.sin(t*st.sp+st.ph));ctx.globalAlpha=tw*(d<Rd*1.15?0.8:0.5);ctx.fillStyle='#dafff0';ctx.beginPath();ctx.arc(x,y,st.r,0,7);ctx.fill()}ctx.restore();ctx.globalAlpha=1;
+    // volumetric green bloom behind the disk
+    ctx.save();ctx.globalCompositeOperation='lighter';const bl=ctx.createRadialGradient(cx,cy,r*0.7,cx,cy,Rd*1.15);bl.addColorStop(0,'rgba(46,232,159,'+(0.13+0.06*pulse)+')');bl.addColorStop(0.5,'rgba(36,200,140,0.05)');bl.addColorStop(1,'rgba(16,120,80,0)');ctx.fillStyle=bl;ctx.fillRect(0,0,W,H);ctx.restore();
+    // accretion disk rings (Doppler-beamed: right side hotter) with flicker + glow pass
+    function diskRing(rx,ry,lw){ctx.save();ctx.translate(cx,cy);ctx.globalCompositeOperation='lighter';
+      const fk=0.86+0.14*Math.sin(t*5+rx);
+      for(let i=6;i>=0;i--){ctx.lineWidth=lw*(1+i*1.05);ctx.globalAlpha=(i===0?0.95:0.10)*fk;
+        if(i===0){ctx.shadowColor='rgba(120,255,200,0.9)';ctx.shadowBlur=r*0.5}else{ctx.shadowBlur=0}
+        const g=ctx.createLinearGradient(-rx,0,rx,0);
+        g.addColorStop(0,'rgba(16,120,80,0)');g.addColorStop(0.22,'rgba(40,200,140,0.40)');g.addColorStop(0.5,'#eafff4');g.addColorStop(0.72,'rgba(120,255,200,0.75)');g.addColorStop(1,'rgba(16,120,80,0)');
+        ctx.strokeStyle=g;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,7);ctx.stroke()}
+      ctx.shadowBlur=0;ctx.restore()}
+    diskRing(Rd*0.95, Rd*0.60, Math.max(2,r*0.075));
+    diskRing(Rd, Rd*0.16, Math.max(2,r*0.11));
+    diskRing(Rd*0.62, Rd*0.10, Math.max(1.5,r*0.05));
+    // orbiting motes give the disk texture + spin (Doppler brightness)
+    ctx.save();ctx.globalCompositeOperation='lighter';for(const m of motes){m.a+=m.sp*0.03;const beam=0.25+0.75*((Math.cos(m.a)+1)/2);const x=cx+Math.cos(m.a)*m.rad,y=cy+Math.sin(m.a)*m.rad*0.16;ctx.globalAlpha=(0.25+0.75*beam)*(0.7+0.3*Math.sin(t*6+m.fl));ctx.fillStyle=beam>0.7?'#eafff4':'#5affc0';ctx.beginPath();ctx.arc(x,y,m.sz*(0.7+beam*0.6),0,7);ctx.fill()}ctx.restore();ctx.globalAlpha=1;
+    // matter streaming in along the disk plane
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.textAlign='center';ctx.textBaseline='middle';
     for(const p of parts){p.d-=p.sp*(1+r*1.9/Math.max(p.d,1));p.a+=(r*2.6/Math.max(p.d,1))*0.016;
       if(p.d<r*1.12){Object.assign(p,spawn());continue}
       const x=cx+Math.cos(p.a)*p.d,y=cy+Math.sin(p.a)*p.d*0.18,fade=Math.min(1,(p.d-r)/(r*2.4)),sz=p.sz*Math.min(1,p.d/(r*3));
-      ctx.globalAlpha=0.25+0.7*fade;ctx.fillStyle='#ffdf9e';ctx.font='700 '+sz+'px ui-monospace,SFMono-Regular,Menlo,monospace';ctx.fillText(p.ch,x,y)}
+      ctx.globalAlpha=0.25+0.7*fade;ctx.fillStyle='#9effd0';ctx.font='700 '+sz+'px ui-monospace,SFMono-Regular,Menlo,monospace';ctx.fillText(p.ch,x,y)}
     ctx.restore();ctx.globalAlpha=1;
+    // event horizon (pure black sphere)
     ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
-    ctx.save();ctx.globalCompositeOperation='lighter';const pr=ctx.createRadialGradient(cx,cy,r*0.97,cx,cy,r*1.13);pr.addColorStop(0,'rgba(0,0,0,0)');pr.addColorStop(0.52,'rgba(255,244,214,0.98)');pr.addColorStop(1,'rgba(255,175,75,0)');ctx.fillStyle=pr;ctx.beginPath();ctx.arc(cx,cy,r*1.13,0,7);ctx.fill();ctx.restore();
+    // photon ring hugging the sphere
+    ctx.save();ctx.globalCompositeOperation='lighter';const pr=ctx.createRadialGradient(cx,cy,r*0.97,cx,cy,r*1.13);pr.addColorStop(0,'rgba(0,0,0,0)');pr.addColorStop(0.52,'rgba(225,255,240,0.98)');pr.addColorStop(1,'rgba(46,232,159,0)');ctx.fillStyle=pr;ctx.beginPath();ctx.arc(cx,cy,r*1.13,0,7);ctx.fill();ctx.restore();
+    // front edge of the disk crossing in front of the lower sphere (depth)
     ctx.save();ctx.beginPath();ctx.rect(cx-Rd,cy,Rd*2,Rd*0.72);ctx.clip();
-    diskRing(Rd, Rd*0.16, Math.max(2,r*0.12), '#ffe6b0', 'rgba(255,150,45,0.6)');
+    diskRing(Rd, Rd*0.16, Math.max(2,r*0.11));
     ctx.restore();
     _killRaf=requestAnimationFrame(frame)}
   _killRaf=requestAnimationFrame(frame)}
