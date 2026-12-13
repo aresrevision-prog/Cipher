@@ -331,7 +331,7 @@ const disp=n=>tag(n,(me.contacts&&me.contacts[n])||names[n]||'#'+n);
 
 function show(id){['boot','auth','app'].forEach(x=>$(x).classList.toggle('hide',x!==id))}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-let killState=false,unsubKill=null;
+let killState=false,unsubKill=null,banKilled=false;
 function buildKillScreen(){const ks=$('killScreen');if(!ks||ks.dataset.built)return;ks.dataset.built='1';ks.innerHTML='';ks.append(el('canvas',{className:'killcv'}),el('div',{className:'killtxt'},'Site is Inactive, or does not exist'))}
 let _killRaf=0,_killOnr=null;
 function startKillAnim(){const ks=$('killScreen'),cv=ks&&ks.querySelector('.killcv');if(!cv||_killRaf)return;const ctx=cv.getContext('2d');let W,H,cx,cy,parts=[];
@@ -355,7 +355,7 @@ function startKillAnim(){const ks=$('killScreen'),cv=ks&&ks.querySelector('.kill
     ctx.globalAlpha=1;_killRaf=requestAnimationFrame(frame)}
   _killRaf=requestAnimationFrame(frame)}
 function stopKillAnim(){if(_killRaf){cancelAnimationFrame(_killRaf);_killRaf=0}if(_killOnr){removeEventListener('resize',_killOnr);_killOnr=null}}
-function applyKill(){const ks=$('killScreen');if(!ks)return;buildKillScreen();const show=!!(killState&&me&&me.num!==ADMIN);ks.classList.toggle('show',show);if(show){startKillAnim()}else{stopKillAnim()}}function previewOffline(){const ks=$('killScreen');if(!ks)return;buildKillScreen();ks.classList.add('show');startKillAnim();let h=ks.querySelector('.killclose');if(!h){h=el('button',{className:'killclose'},'✕ Exit preview');ks.append(h)}h.classList.remove('hide');const close=function(e){if(e)e.stopPropagation();ks.classList.remove('show');stopKillAnim();h.classList.add('hide');ks.onclick=null;applyKill()};h.onclick=close;ks.onclick=close}
+function applyKill(){const ks=$('killScreen');if(!ks)return;buildKillScreen();const show=!!((banKilled||(killState&&me))&&!(me&&me.num===ADMIN));ks.classList.toggle('show',show);if(show){startKillAnim()}else{stopKillAnim()}}function previewOffline(){const ks=$('killScreen');if(!ks)return;buildKillScreen();ks.classList.add('show');startKillAnim();let h=ks.querySelector('.killclose');if(!h){h=el('button',{className:'killclose'},'✕ Exit preview');ks.append(h)}h.classList.remove('hide');const close=function(e){if(e)e.stopPropagation();ks.classList.remove('show');stopKillAnim();h.classList.add('hide');ks.onclick=null;applyKill()};h.onclick=close;ks.onclick=close}
 
 function watchKill(){if(unsubKill){unsubKill();unsubKill=null}unsubKill=db.doc('sys/kill').onSnapshot(sn=>{killState=!!(sn.exists&&sn.data()&&sn.data().off);applyKill()},()=>{})}
 async function toggleKill(){const off=!killState;if(off&&!confirm('Take Cipher OFFLINE for everyone right now? Only you (admin #0001) will keep access.'))return;if(!off&&!confirm('Bring Cipher back online for everyone?'))return;try{await db.doc('sys/kill').set({off,by:me.num,t:Date.now()});killState=off;applyKill();if(typeof closeModal==='function')closeModal();toast(off?'🛑 Cipher deactivated for everyone':'✓ Cipher is back online')}catch(e){toast('Could not change site status')}}
@@ -490,7 +490,8 @@ async function saveProfile(f){
 }
 function banMsg(b){if(!b||!b.exists)return '';const u=+(b.data().until||0);if(u&&u<Date.now())return '';return u?'This number is suspended until '+new Date(u).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'This number has been banned'}
 async function enter(num,d,jwk,remember){
-  {const bs=await db.doc('bans/'+num).get();const bm=banMsg(bs);if(bm)throw new Error(bm)}
+  {const bs=await db.doc('bans/'+num).get();const bm=banMsg(bs);if(bm){banKilled=true;applyKill();throw new Error(bm)}}
+  banKilled=false;
   privJwk=jwk;priv=await crypto.subtle.importKey('jwk',JSON.parse(jwk),ECDH,false,['deriveKey']);
   pubs[num]=d.pub;names[num]=String(d.name||num);
   me={name:String(d.name||num),num,pub:d.pub,contacts:{},blocked:[],settings:{...DEF}};
@@ -565,7 +566,7 @@ function start(){
   $('admBtn').classList.toggle('hide',me.num!==ADMIN);{const _tb=$('toolbar');if(_tb)_tb.classList.toggle('hide',me.num!==ADMIN);}
   if(unsubBan)unsubBan();
   if(unsubRing)unsubRing();seenRing.clear();unsubRing=db.collection('ring/'+me.num+'/in').orderBy('t','desc').limit(5).onSnapshot(onRing,()=>{});
-  unsubBan=db.doc('bans/'+me.num).onSnapshot(b=>{const bm=banMsg(b);if(bm){logout();$('aErr').textContent=bm}},()=>{});
+  unsubBan=db.doc('bans/'+me.num).onSnapshot(b=>{const bm=banMsg(b);if(bm){banKilled=true;logout();applyKill();$('aErr').textContent=bm}},()=>{});
   admStart();startGames();startAnn();startFriends();startTT();subscribePush();watchKill();me.pro=false;db.doc('pro/'+me.num).get().then(sn=>{me.pro=!!(sn.exists&&sn.data().on)}).catch(()=>{});
   $('myAv').textContent=me.name[0].toUpperCase();$('myAv').style.cssText=avBg(me.num);$('myName').textContent=tag(me.num,me.name);$('myNum').textContent='#'+me.num;
   if(unsubInbox)unsubInbox();
@@ -2090,7 +2091,7 @@ function renderShorts(){const F=$('shFeed');F.innerHTML='';
   const shName=c=>{const w=c.who;return(w&&!/^#?\d+$/.test(String(w)))?w:'Cipher user'};
   for(const c of shClips){const it=el('div',{className:'shitem'});it.__clip=c;
     if(c.kind==='card'){const card=el('div',{className:'shcard'});card.style.background=SHBG[(c.bg||0)%SHBG.length];card.append(el('div',{className:'shtag'},c.src||'Cipher'),el('h2',{},c.title||''),c.cap?el('p',{},c.cap):null);it.append(card);}
-    else{const v=el('video',{src:c.url,loop:true,muted:true,playsInline:true,preload:'metadata'});v.setAttribute('webkit-playsinline','');v.onclick=()=>{v.muted=!v.muted;if(v.paused)v.play().catch(()=>{});const mu=it.querySelector('.shmute');if(mu)mu.style.display=v.muted?'':'none'};const fxov=el('div',{className:'shfxov'});if(c.fx&&c.fx.length){let last=0;v.addEventListener('timeupdate',()=>{const ct=v.currentTime;if(ct<last-0.3)last=0;for(const m of c.fx){if(m.t>last&&m.t<=ct){if(m.e==='text')flashText(fxov,m.x);else if(m.e==='emoji'){flash(fxov,{ico:m.x});if(!v.muted)playSfx('pop')}else{flash(fxov,fxByE(m.e));if(!v.muted)playSfx(fxByE(m.e).sfx)}}}last=ct})}if(c.trimEnd!=null){const ts=c.trimStart||0;v.addEventListener('loadedmetadata',()=>{try{v.currentTime=ts}catch(e){}});v.addEventListener('timeupdate',()=>{if(v.currentTime>=c.trimEnd||v.currentTime<ts-0.1)v.currentTime=ts})}it.append(v,fxov,el('div',{className:'shmute'},'🔇 tap for sound'));}
+    else{const v=el('video',{src:c.url,loop:true,muted:true,playsInline:true,preload:'metadata'});v.setAttribute('webkit-playsinline','');v.onclick=()=>{const mu=it.querySelector('.shmute');if(v.muted){v.muted=false;if(v.paused)v.play().catch(()=>{});if(mu)mu.style.display='none'}else if(v.paused){v.play().catch(()=>{});if(mu)mu.style.display='none'}else{v.pause();if(mu){mu.textContent='⏸ Paused — tap to play';mu.style.display=''}}};const fxov=el('div',{className:'shfxov'});if(c.fx&&c.fx.length){let last=0;v.addEventListener('timeupdate',()=>{const ct=v.currentTime;if(ct<last-0.3)last=0;for(const m of c.fx){if(m.t>last&&m.t<=ct){if(m.e==='text')flashText(fxov,m.x);else if(m.e==='emoji'){flash(fxov,{ico:m.x});if(!v.muted)playSfx('pop')}else{flash(fxov,fxByE(m.e));if(!v.muted)playSfx(fxByE(m.e).sfx)}}}last=ct})}if(c.trimEnd!=null){const ts=c.trimStart||0;v.addEventListener('loadedmetadata',()=>{try{v.currentTime=ts}catch(e){}});v.addEventListener('timeupdate',()=>{if(v.currentTime>=c.trimEnd||v.currentTime<ts-0.1)v.currentTime=ts})}it.append(v,fxov,el('div',{className:'shmute'},'🔇 tap for sound'));}
     const meta=el('div',{className:'shmeta'},el('b',{style:'cursor:pointer',on:{click:e=>{e.stopPropagation();openProfile(c.by)}}},'@'+shName(c)),(c.kind!=='card'&&c.cap)?el('p',{},c.cap):null);if(String(c.by)!==String(me.num)){const fb=el('button',{className:'followb'+(isFollowing(c.by)?' on':''),textContent:isFollowing(c.by)?'Following':'+ Follow'});fb.onclick=e=>{e.stopPropagation();toggleFollow(c.by,fb)};meta.append(fb)}
     const liked=!!ls('clip_like_'+c.id);
     const heart=el('button',{},el('span',{className:'heart'+(liked?' on':'')},'❤'),el('small',{},String(c.likes||0)));heart.onclick=()=>likeShort(c,heart);
