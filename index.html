@@ -985,7 +985,8 @@ async function openAdminFlat(){
     stats.append(mk(users.length,'accounts'),mk(banned,'banned'),mk(repCount,'reports'));
     const rc=tabBtns.reports;if(rc){rc.textContent='Reports';if(repCount)rc.append(el('span',{className:'cnt'},String(repCount)))}}
   content.append(panes.reports,panes.accounts,panes.announcers);
-  modal('\uD83D\uDEE1\uFE0F Admin',stats,tabsEl,content,err);
+  var killBtn=el('button',{className:'optbtn',style:'border-color:#ff4d4d;margin-top:10px',on:{click:function(){closeModal();launchConsole()}}},el('span',{className:'oi',style:'background:#ff4d4d'},'\uD83D\uDED1'),el('span',{className:'ot'},el('b',{},killState?'Reactivate Cipher':'Kill switch \u2014 deactivate site'),el('small',{},killState?'Site is OFFLINE for everyone right now':'Two-key launch to take Cipher offline for all users')),el('span',{className:'oc'},'\u203A'));
+  modal('\uD83D\uDEE1\uFE0F Admin',stats,tabsEl,content,killBtn,err);
   showTab('reports');updateStats();
   load();
 }
