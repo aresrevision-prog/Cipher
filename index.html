@@ -364,9 +364,14 @@ function loadScript(src){return new Promise(function(res,rej){for(var i=0;i<docu
 function launchConsole(){if(!me||me.num!==ADMIN)return;
   var k1=el('input',{type:'password',placeholder:'Commander key'}),k2=el('input',{type:'password',placeholder:'Officer key'});
   var stat=el('div',{className:'launchstat'},killState?'STATUS: OFFLINE':'STATUS: ONLINE');
-  var arm=el('button',{className:'launchbtn'},killState?'TURN BOTH KEYS — STAND DOWN':'TURN BOTH KEYS — LAUNCH');
-  arm.onclick=async function(){arm.disabled=true;var okk=false;try{var r=await DB.sb.rpc('launch_check',{cmd:k1.value,off:k2.value});okk=!r.error&&!!r.data}catch(e){}if(!okk){k1.value='';k2.value='';arm.disabled=false;return toast('❌ Key mismatch — launch aborted')}var off=!killState;try{await db.doc('sys/kill').set({off:off,by:me.num,t:Date.now()});killState=off;applyKill();closeModal();toast(off?'🚀 LAUNCH — Cipher deactivated':'✓ Stand down — Cipher online')}catch(e){toast('Launch failed')}};var prev=el('button',{className:'ghost',style:'width:100%;color:var(--mute);margin-top:6px'},'👁️ Preview offline screen');prev.onclick=function(){closeModal();previewOffline()};
-  modal('🚀 Launch control',stat,el('p',{},killState?'Enter both keys to bring Cipher back online.':'Two keys required to take Cipher offline for everyone.'),k1,k2,arm,prev)}
+  var prev=el('button',{className:'ghost',style:'width:100%;color:var(--mute);margin-top:6px'},'👁️ Preview offline screen');prev.onclick=function(){closeModal();previewOffline()};
+  async function setKill(off){try{await db.doc('sys/kill').set({off:off,by:me.num,t:Date.now()});killState=off;applyKill();closeModal();toast(off?'🚀 LAUNCH — Cipher deactivated':'✓ Stand down — Cipher is back online')}catch(e){toast('Action failed');return false}return true}
+  if(killState){var sd=el('button',{className:'launchbtn',style:'background:#1b9e5a;box-shadow:0 6px 20px rgba(27,158,90,.4)'},'COMMANDER OVERRIDE — STAND DOWN');
+    sd.onclick=async function(){sd.disabled=true;var okk=false;try{var r=await DB.sb.rpc('commander_ok',{cmd:k1.value});okk=!r.error&&!!r.data}catch(e){}if(!okk){k1.value='';sd.disabled=false;return toast('❌ Wrong commander code')}await setKill(false)};
+    return modal('🚀 Launch control',stat,el('p',{},'Commander code alone brings Cipher back online.'),k1,sd,prev)}
+  var arm=el('button',{className:'launchbtn'},'TURN BOTH KEYS — LAUNCH');
+  arm.onclick=async function(){arm.disabled=true;var okk=false;try{var r=await DB.sb.rpc('launch_check',{cmd:k1.value,off:k2.value});okk=!r.error&&!!r.data}catch(e){}if(!okk){k1.value='';k2.value='';arm.disabled=false;return toast('❌ Key mismatch — launch aborted')}await setKill(true)};
+  modal('🚀 Launch control',stat,el('p',{},'Two keys required to take Cipher offline for everyone.'),k1,k2,arm,prev)}
 let _silo=null;
 async function openSilo(){if(!me||me.num!==ADMIN)return;$('silo').classList.remove('hide');try{startSilo()}catch(e){console.error('silo',e);toast('Silo error: '+((e&&e.message)||e));stopSilo();openAdminFlat()}}
 function stopSilo(){if(_silo){cancelAnimationFrame(_silo.raf);removeEventListener('resize',_silo.onresize);removeEventListener('keydown',_silo.kd);removeEventListener('keyup',_silo.ku);_silo=null}$('silo').classList.add('hide')}
