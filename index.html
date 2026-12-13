@@ -391,6 +391,14 @@ function startSilo(){var THREE=window.THREE,host=$('silo');host.innerHTML='';
   var con=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.4,0.4),new THREE.MeshStandardMaterial({color:0x33201f,metalness:.4,roughness:.6}));con.position.set(-6,1.3,-7.6);scene.add(con);
   var redbtn=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.14,18),new THREE.MeshStandardMaterial({color:0xff2d2d,emissive:0x550000,emissiveIntensity:1}));redbtn.rotation.x=Math.PI/2;redbtn.position.set(-6,1.3,-7.35);scene.add(redbtn);
   var CON=new THREE.Vector3(-6,1.3,-7);
+  var gantry=new THREE.Mesh(new THREE.TorusGeometry(2.7,0.12,8,32),new THREE.MeshStandardMaterial({color:0x4a564d,metalness:.7,roughness:.4}));gantry.rotation.x=Math.PI/2;gantry.position.set(0,1.6,-6.5);scene.add(gantry);
+  var hazard=new THREE.Mesh(new THREE.RingGeometry(2.5,3.4,40),new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0x1a1400,roughness:.8,side:THREE.DoubleSide}));hazard.rotation.x=-Math.PI/2;hazard.position.set(0,-0.47,-6.5);scene.add(hazard);
+  var chair=new THREE.Group();var seat=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.12,0.7),new THREE.MeshStandardMaterial({color:0x15181a,roughness:.7}));seat.position.y=0.5;var cback=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.8,0.1),new THREE.MeshStandardMaterial({color:0x15181a,roughness:.7}));cback.position.set(0,0.95,0.32);var cpost=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.5,10),new THREE.MeshStandardMaterial({color:0x0a0a0a}));cpost.position.y=0.2;chair.add(seat,cback,cpost);chair.position.set(5,0,4.15);scene.add(chair);
+  var cons=[];var ccol=[0x2ee89f,0xffcc00,0xff5533];for(var ci=0;ci<3;ci++){var li=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.1,12),new THREE.MeshStandardMaterial({color:ccol[ci],emissive:ccol[ci],emissiveIntensity:0.7}));li.rotation.x=Math.PI/2;li.position.set(-6.7+ci*0.7,1.78,-7.38);scene.add(li);cons.push(li)}
+  var bpole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.2,10),new THREE.MeshStandardMaterial({color:0x2a2a2a,metalness:.6}));bpole.position.set(-7.3,1.1,-7.3);scene.add(bpole);
+  var beacon=new THREE.Group();var bglass=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.4,14),new THREE.MeshStandardMaterial({color:0xff3322,emissive:0xff2200,emissiveIntensity:1,transparent:true,opacity:.85}));var bfin=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.16,0.08),new THREE.MeshBasicMaterial({color:0xff6644}));beacon.add(bglass,bfin);beacon.position.set(-7.3,2.3,-7.3);scene.add(beacon);
+  var blight=new THREE.PointLight(0xff2200,0.25,10);blight.position.set(-7.3,2.3,-7.3);scene.add(blight);
+  var band=new THREE.Mesh(new THREE.CylinderGeometry(1.17,1.17,0.5,22,1,true),new THREE.MeshStandardMaterial({color:0x0a2e4a,emissive:0x1a6fb0,emissiveIntensity:0.55,side:THREE.DoubleSide}));band.position.y=1.5;rk.add(band);
   var keys={};var kd=function(e){keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape')stopSilo()};var ku=function(e){keys[e.code]=false};
   addEventListener('keydown',kd);addEventListener('keyup',ku);
   var yaw=0,pitch=0;var cvs=renderer.domElement;
@@ -408,6 +416,7 @@ function startSilo(){var THREE=window.THREE,host=$('silo');host.innerHTML='';
     cam.position.x=Math.max(-7,Math.min(7,cam.position.x));cam.position.z=Math.max(-7,Math.min(7,cam.position.z));
     cam.rotation.y=yaw;cam.rotation.x=pitch;
     redbtn.material.emissiveIntensity=killState?(1.4+Math.sin(Date.now()/180)):0.5;
+    beacon.rotation.y+=killState?0.12:0.04;bglass.material.emissiveIntensity=killState?(1.6+Math.sin(Date.now()/120)*0.8):0.6;blight.intensity=killState?(1.2+Math.sin(Date.now()/120)*0.6):0.22;var _bk=(Math.sin(Date.now()/350)+1)/2;cons[0].material.emissiveIntensity=0.4+_bk*0.8;cons[1].material.emissiveIntensity=0.4+(1-_bk)*0.8;cons[2].material.emissiveIntensity=killState?1.3:0.3;
     var dD=cam.position.distanceTo(DESK),dC=cam.position.distanceTo(CON);var n=null;if(dC<3.4&&dC<=dD)n='con';else if(dD<3.4)n='desk';
     if(n!==near){near=n;if(n==='desk'){prompt.textContent='[E] Use work station';prompt.classList.remove('hide')}else if(n==='con'){prompt.textContent=killState?'[E] Launch control (stand down)':'[E] Launch control';prompt.classList.remove('hide')}else{prompt.classList.add('hide')}}
     renderer.render(scene,cam);_silo.raf=requestAnimationFrame(loop)}
@@ -2060,11 +2069,34 @@ applyDev();
 
 /* ===== Shorts (clip feed) ===== */
 let shClips=[],shObs=null;
+/* ---------- For-You recommender: learns a per-user taste profile and ranks the feed ---------- */
+const FY_STOP=new Set(('the and for you your with this that have from just like what when them they will your our are was has had not but all out get got can had lol omg the a an of to in on it is my me we so no up by if or as at be do go he hi ok').split(' '));
+let _tasteSync=0,_taste=null;
+function fyTokens(s){return(String(s||'').toLowerCase().match(/#?[a-z0-9]{3,}/g)||[]).filter(w=>!FY_STOP.has(w))}
+function getTaste(){if(_taste)return _taste;try{_taste=JSON.parse(ls('cipher_taste')||'null')}catch(e){_taste=null}if(!_taste||typeof _taste!=='object')_taste={cre:{},tag:{},seen:{}};_taste.cre=_taste.cre||{};_taste.tag=_taste.tag||{};_taste.seen=_taste.seen||{};return _taste}
+function _topN(o,n){const e=Object.entries(o).filter(([,v])=>v>0.05||v<-0.05).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,n);return Object.fromEntries(e)}
+function _recentN(o,n){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);return Object.fromEntries(e)}
+function bumpTaste(fn){const t=getTaste();fn(t);t.cre=_topN(t.cre,40);t.tag=_topN(t.tag,80);t.seen=_recentN(t.seen,250);_taste=t;try{ls('cipher_taste',JSON.stringify(t))}catch(e){}clearTimeout(_tasteSync);_tasteSync=setTimeout(()=>{if(me)try{db.doc('taste/'+me.num).set({cre:t.cre,tag:t.tag,t:Date.now()})}catch(e){}},1600)}
+function learn(clip,w){if(!clip||clip.kind==='card')return;bumpTaste(t=>{if(clip.by)t.cre[clip.by]=(t.cre[clip.by]||0)+w;for(const k of fyTokens(clip.cap))t.tag[k]=(t.tag[k]||0)+w})}
+function sawShort(c,dwell){if(!c||c.kind==='card')return;bumpTaste(t=>{t.seen[c.id]=Date.now()});if(dwell>=4)learn(c,1);else if(dwell<1.3)learn(c,-0.5)}
+function rankFeed(clips){const t=getTaste(),now=Date.now(),mine=String(me&&me.num);
+  const creMax=Math.max(1,...Object.values(t.cre).map(v=>Math.abs(v)));const tagMax=Math.max(1,...Object.values(t.tag).map(v=>Math.abs(v)));
+  const N=Math.max(1,clips.length);
+  return clips.map((c,i)=>{let s=0;
+    if(c.by&&t.cre[c.by])s+=2.4*(t.cre[c.by]/creMax);
+    if(followingSet&&followingSet.has(String(c.by)))s+=2.0;
+    const toks=fyTokens(c.cap);let tg=0;for(const w of toks)if(t.tag[w])tg+=t.tag[w]/tagMax;if(toks.length)s+=1.8*Math.max(-1,Math.min(1,tg));
+    s+=0.28*Math.log10(1+(c.likes||0));
+    s+=1.2*Math.max(0,1-i/N);
+    const sa=t.seen[c.id];if(sa){const hrs=(now-sa)/3600000;s-=hrs<24?2.6:(hrs<72?1.1:0.4)}
+    if(String(c.by)===mine)s-=0.6;
+    s+=Math.random()*1.1;
+    return[c,s]}).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 async function openShorts(){$('shorts').classList.remove('hide');loadFollowing();await loadShorts();}
 function closeShorts(){$('shorts').classList.add('hide');if(shObs){shObs.disconnect();shObs=null}$('shFeed').querySelectorAll('video').forEach(v=>{try{v.pause()}catch(e){}})}
 async function loadShorts(){const F=$('shFeed');F.innerHTML='<div class="shload">Loading…</div>';
   try{const sn=await db.collection('clips').orderBy('t','desc').limit(50).get();shClips=sn.docs.map(d=>({id:d.id,...d.data()}))}catch(e){shClips=[]}
-  shClips=shClips.map((c,i)=>[c,i+Math.random()*6]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  shClips=rankFeed(shClips);
   renderShorts();}
 async function openProfile(num){if(!num||!me)return;num=String(num);const isMe=num===String(me.num);
   let bio='',followers=0,following=0,clips=[];
@@ -2086,7 +2118,7 @@ async function openProfile(num){if(!num||!me)return;num=String(num);const isMe=n
 function renderShorts(){const F=$('shFeed');F.innerHTML='';
   if(!shClips.length){F.innerHTML='<div class="shempty"><div style="font-size:48px">🎬</div><b>No shorts yet</b><p>Tap ＋ to post the first one.</p></div>';return}
   if(shObs)shObs.disconnect();
-  shObs=new IntersectionObserver(es=>es.forEach(en=>{const v=en.target.querySelector('video');if(en.isIntersecting){if(v)v.play().catch(()=>{});const cc=en.target.__clip;if(cc&&(!curShort||curShort.id!==cc.id)){curShort=cc;if($('app')&&$('app').dataset.sec==='social')renderSideCtx('social')}}else if(v){v.pause()}}),{threshold:.6});
+  shObs=new IntersectionObserver(es=>es.forEach(en=>{const v=en.target.querySelector('video');const cc=en.target.__clip;if(en.isIntersecting){if(v)v.play().catch(()=>{});en.target.__seenAt=Date.now();if(cc&&(!curShort||curShort.id!==cc.id)){curShort=cc;if($('app')&&$('app').dataset.sec==='social')renderSideCtx('social')}}else{if(v)v.pause();if(cc&&en.target.__seenAt){sawShort(cc,(Date.now()-en.target.__seenAt)/1000);en.target.__seenAt=0}}}),{threshold:.6});
   const SHBG=['linear-gradient(160deg,#0f9b6c,#064e36)','linear-gradient(160deg,#5b3df5,#241069)','linear-gradient(160deg,#f5576c,#7a1030)','linear-gradient(160deg,#1f7fb5,#082f4a)','linear-gradient(160deg,#f7971e,#7a4a05)','linear-gradient(160deg,#2b2b40,#101018)'];
   const shName=c=>{const w=c.who;return(w&&!/^#?\d+$/.test(String(w)))?w:'Cipher user'};
   for(const c of shClips){const it=el('div',{className:'shitem'});it.__clip=c;
@@ -2113,7 +2145,7 @@ function watchComments(id,listEl){if(unsubCm){unsubCm();unsubCm=null}cmFor=id;cm
 async function addComment(id,text,inp){text=(text||'').trim();if(!text||!me)return;if(inp)inp.value='';const parent=cmReplyTo;cmReplyTo=null;const mentions=resolveMentions(text);const doc={by:me.num,who:disp(me.num),text:text.slice(0,300),t:Date.now()};if(parent)doc.parent=parent;if(mentions.length)doc.mentions=mentions;try{await db.collection('clips/'+id+'/comments').add(doc);if(mentions.length)pushTo(mentions,'Cipher',disp(me.num)+' mentioned you: '+text.slice(0,80),'','msg')}catch(e){toast("Couldn't post comment")}}
 function commentBar(id){const inp=el('input',{placeholder:'Add a comment… (@ to tag a friend)',maxLength:300,className:'cminp'});const send=el('button',{className:'cmsend'},'↑');const pop=el('div',{className:'cmpop hide'});cmInputEl=inp;cmReplyTo=null;const go=()=>{addComment(id,inp.value,inp);pop.classList.add('hide')};send.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}else if(e.key==='Escape')pop.classList.add('hide')});inp.addEventListener('input',()=>{const pos=inp.selectionStart,before=inp.value.slice(0,pos),mm=before.match(/@([^\s@]*)$/),cs=(me&&me.contacts)||{};if(mm){const q=mm[1].toLowerCase(),matches=Object.keys(cs).filter(n=>String(cs[n]).toLowerCase().includes(q)).slice(0,6);if(matches.length){pop.textContent='';matches.forEach(n=>{const b=el('button',{},el('b',{},cs[n]),el('small',{},'#'+n));b.onclick=()=>{inp.value=before.replace(/@[^\s@]*$/,'@'+cs[n]+' ')+inp.value.slice(pos);inp.focus();pop.classList.add('hide')};pop.append(b)});pop.classList.remove('hide');return}}pop.classList.add('hide')});return el('div',{className:'cmbar'},pop,inp,send);}
 function openComments(c){if(!c)return;const list=el('div',{className:'cmlist',style:'max-height:52vh'});modal('💬 Comments',list,commentBar(c.id));watchComments(c.id,list);}
-async function likeShort(c,btn){const k='clip_like_'+c.id;if(ls(k))return;ls(k,'1');c.likes=(c.likes||0)+1;btn.querySelector('.heart').classList.add('on');btn.querySelector('small').textContent=String(c.likes);try{await db.doc('clips/'+c.id).update({likes:c.likes})}catch(e){}}
+async function likeShort(c,btn){const k='clip_like_'+c.id;if(ls(k))return;ls(k,'1');c.likes=(c.likes||0)+1;btn.querySelector('.heart').classList.add('on');btn.querySelector('small').textContent=String(c.likes);learn(c,3);try{await db.doc('clips/'+c.id).update({likes:c.likes})}catch(e){}}
 async function shareShort(c){const url=c.url||location.href;const data={title:'Cipher',text:c.cap||(c.title||'Check out this clip on Cipher'),url};try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('🔗 Link copied');}catch(e){toast('Link: '+url)}}
 async function delShort(c){if(!confirm('Delete this short?'))return;try{await db.doc('clips/'+c.id).delete()}catch(e){}try{if(c.file)await DB.sb.storage.from('clips').remove([c.file])}catch(e){}shClips=shClips.filter(x=>x.id!==c.id);renderShorts();}
 async function postShort(){let n=0;try{n=await clipsCount()}catch(e){}
@@ -2150,8 +2182,8 @@ let followingSet=new Set();
 async function loadFollowing(){try{const sn=await db.collection('follow/'+me.num+'/of').get();followingSet=new Set(sn.docs.map(d=>d.id))}catch(e){}}
 function isFollowing(n){return followingSet.has(String(n))}
 async function toggleFollow(n,btn){n=String(n);if(n===String(me.num))return;const on=isFollowing(n);
-  if(on){followingSet.delete(n);try{await db.doc('follow/'+me.num+'/of/'+n).delete();await db.doc('follow/'+n+'/by/'+me.num).delete()}catch(e){}}
-  else{followingSet.add(n);try{await db.doc('follow/'+me.num+'/of/'+n).set({t:Date.now()});await db.doc('follow/'+n+'/by/'+me.num).set({who:disp(me.num),t:Date.now()})}catch(e){}}
+  if(on){followingSet.delete(n);learn({by:n},-2);try{await db.doc('follow/'+me.num+'/of/'+n).delete();await db.doc('follow/'+n+'/by/'+me.num).delete()}catch(e){}}
+  else{followingSet.add(n);learn({by:n},4);try{await db.doc('follow/'+me.num+'/of/'+n).set({t:Date.now()});await db.doc('follow/'+n+'/by/'+me.num).set({who:disp(me.num),t:Date.now()})}catch(e){}}
   if(btn){const g=isFollowing(n);btn.textContent=g?'Following':'+ Follow';btn.classList.toggle('on',g)}}
 let _ax=null;function ax(){return _ax||(_ax=new (window.AudioContext||window.webkitAudioContext)())}
 function playSfx(name){try{const c=ax(),t=c.currentTime;
