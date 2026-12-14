@@ -463,7 +463,7 @@ function updRain(dt){if(!rain.visible)return;const v=player.vel,c=cam.position,s
 /* ---------- maps: channel, desert, alps ---------- */
 const KEEP=new Set([sky,water,terr,hemi,sunL,sunL.target,CL.mesh,SM.mesh,AD.mesh,stars,dbM,rain,...beams.map(b=>b.m)]);
 const homeG=new THREE.Group();for(const o of[...scene.children])if(!KEEP.has(o))homeG.add(o);scene.add(homeG);
-const MAPG={channel:homeG},MAPN={channel:'Channel islands',desert:'North Africa',alps:'Alpine valley'},DS={},AL={};
+const MAPG={channel:homeG},MAPN={channel:'Channel islands',coast:'Normandy coast',desert:'North Africa',alps:'Alpine valley'},DS={},AL={};
 const eships=['Sperrbrecher 7','Frachter Elbe','Frachter Weser','Flakschiff 3'].map((n,k)=>{const m=shipModel();m.rotation.y=-Math.PI/2;m.position.set(2500+k*260,0,6600+(k%2)*80);
  const o=mkObj('eships',n,m.position,42,34,m,new V3(-5,0,0));o.enemy=true;o.sd=.2;o.rk=40;o.aa=k===0||k===3;o.p0=m.position.clone();o.v0=o.vel.clone();return o;});
 const avgO=k=>{const v=new V3();let n=0;for(const o of OBJ)if(o.kind===k&&!o.dead){v.add(o.pos);n++;}return n?v.multiplyScalar(1/n):(OBJ.find(o=>o.kind===k)||{pos:new V3()}).pos.clone();};
@@ -485,7 +485,19 @@ function buildMap(k){const g=new THREE.Group();scene.add(g);MAPG[k]=g;const gy=(
    const o=mkObj('column','Panzer '+(i+1),m.position,11,60,m,new V3(6,0,0));o.enemy=true;o.sd=.9;o.rk=100;o.aa=i===0||i===5;o.p0=m.position.clone();o.v0=o.vel.clone();}
   DS.of=new V3(-3200,gy(-3200,3200),3200);add(new THREE.BoxGeometry(36,6,800),rwM,DS.of.x,DS.of.y-2.6,DS.of.z,-.3);
   for(let i=0;i<4;i++){const m=model('hurri'),x=DS.of.x+60,z=DS.of.z-90+i*45;m.position.set(x,gy(x,z)+1.7,z);m.rotation.set(-.18,-Math.PI/2,0);mkObj('ourfield','Hurricane '+(i+1),m.position,16,40,m);}
-  DS.mid=new V3((DS.ef.x+DS.dp.x)/2,0,(DS.ef.z+DS.dp.z)/2);trees(500,0x5d6b2e,(x,y)=>y>25&&y<140&&vnoise(x*.003,y)>.72,9);}
+  DS.mid=new V3((DS.ef.x+DS.dp.x)/2,0,(DS.ef.z+DS.dp.z)/2);
+  const troopM=new THREE.MeshStandardMaterial({color:0x4b5940,roughness:1}),skinM=new THREE.MeshStandardMaterial({color:0xb58b68,roughness:1});
+  for(let i=0;i<6;i++){const x=DS.mid.x+260+(i%3)*42,z=DS.mid.z+Math.floor(i/3)*58,y=gy(x,z),squad=new THREE.Group();
+   for(let j=0;j<4;j++){const soldier=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.8,5.5,2.2),troopM),head=new THREE.Mesh(new THREE.SphereGeometry(1.35,8,6),skinM),rifle=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,6),dark);
+    body.position.y=4;head.position.y=7.7;rifle.position.set(1.5,4.5,2);soldier.position.set((j%2)*5-2.5,0,Math.floor(j/2)*5-2.5);soldier.add(body,head,rifle);soldier.traverse(c=>{if(c.isMesh)c.castShadow=true;});squad.add(soldier);}
+   squad.position.set(x,y,z);const o=mkObj('infantry','Desert infantry squad '+(i+1),squad.position,32,18,squad);o.enemy=true;o.sd=.8;o.rk=100;o.p0=squad.position.clone();}
+  trees(500,0x5d6b2e,(x,y)=>y>25&&y<140&&vnoise(x*.003,y)>.72,9);}
+ if(k==='coast'){const troopM=new THREE.MeshStandardMaterial({color:0x3d5142,roughness:1}),skinM=new THREE.MeshStandardMaterial({color:0xb58b68,roughness:1}),sandM=new THREE.MeshStandardMaterial({color:0x8b7958,roughness:1});
+  for(let i=0;i<7;i++){const x=TOWN.x+520+(i%4)*48,z=TOWN.z+900+Math.floor(i/4)*62,y=gy(x,z),squad=new THREE.Group();
+   for(let j=0;j<5;j++){const soldier=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.8,5.5,2.2),troopM),head=new THREE.Mesh(new THREE.SphereGeometry(1.35,8,6),skinM),rifle=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,6),dark);body.position.y=4;head.position.y=7.7;rifle.position.set(1.5,4.5,2);soldier.position.set((j%3)*5-5,0,Math.floor(j/3)*5-2.5);soldier.add(body,head,rifle);soldier.traverse(c=>{if(c.isMesh)c.castShadow=true;});squad.add(soldier);}
+   squad.position.set(x,y,z);const o=mkObj('infantry','Beachhead squad '+(i+1),squad.position,36,18,squad);o.enemy=true;o.sd=.9;o.rk=100;o.p0=squad.position.clone();}
+  for(let i=0;i<4;i++){const x=TOWN.x+360+i*75,z=TOWN.z+640,y=gy(x,z);add(new THREE.BoxGeometry(38,8,18),sandM,x,y+3,z,-.12);add(new THREE.BoxGeometry(4,10,4),dark,x-8,y+8,z);}
+ }
  if(k==='alps'){const cM=new THREE.MeshStandardMaterial({color:0xa9a69a,roughness:.9});
   const dz=VZ(-700),dg=new THREE.Group();for(let i=-1;i<=1;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(34,120,340),cM);b.position.set(0,0,i*340);b.castShadow=b.receiveShadow=true;dg.add(b);}dg.position.set(-700,10,dz);
   AL.dam=mkObj('dam','The dam',dg.position,130,9,dg);AL.dam.enemy=true;AL.dam.sd=.03;AL.dam.rk=12;AL.dam.aa=true;
@@ -829,7 +841,25 @@ const MIS=[
  o:['Destroy the bridge','Destroy at least 2 of 3 rail sheds'],r:'Bad weather, good cover. Go in fast, Red Leader.',
  g:[{t:0,team:0,type:'blen',n:3,goal:'bridge',alt:800,call:'Blenheim'},{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:5,near:1},{t:45,type:'bf',n:3,a:-.6}],
  goals:()=>[['Destroy the bridge',AL.br.dead],[`Rail sheds destroyed ${3-alive('yard')}/3 (need 2)`,alive('yard')<=1]],
- check:()=>AL.br.dead&&alive('yard')<=1?'win':'',bonus:()=>alive('yard')===0,bt:'Destroy all three sheds'}];
+ check:()=>AL.br.dead&&alive('yard')<=1?'win':'',bonus:()=>alive('yard')===0,bt:'Destroy all three sheds'},
+{tr:1,t:'Operation Sandstorm',k:'Attack · infantry strongpoints',map:'desert',env:'dusk',obj:['infantry','column'],c:()=>DS.mid,sp:()=>[new V3(-4200,1100,1200),DS.mid],tl:360,
+ b:'Enemy infantry have dug in beside the desert road while a panzer screen advances behind them. Make repeated low passes to break the strongpoints, then stop the armour before it reaches the supply line.',
+ o:['Break all 6 infantry squads','Destroy at least 5 of 8 panzers'],r:'Red Section, ground troops dug in ahead. Keep your passes low and watch for return fire.',
+ g:[{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:4,near:1},{t:35,type:'he',n:2,goal:'column',alt:950},{t:65,type:'bf',n:3,a:.8}],
+ goals:()=>[[`Infantry squads broken ${6-alive('infantry')}/6`,alive('infantry')===0],[`Panzers stopped ${8-alive('column')}/8 (need 5)`,alive('column')<=3]],
+ check:()=>alive('infantry')===0&&alive('column')<=3?'win':'',bonus:()=>alive('column')===0,bt:'Destroy every panzer'},
+{tr:1,t:'Operation Breakwater',k:'Coastal invasion · clear the beachhead',map:'coast',env:'storm',obj:['infantry','eships'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-1800,950,TOWN.z-3000),new V3(TOWN.x+500,950,TOWN.z+1800)],tl:420,
+ b:'An enemy landing force has reached the Channel shore. Sweep the beachhead, break up the infantry positions and sink the landing ships before reinforcements reach the island.',
+ o:['Destroy all 7 beachhead squads','Sink at least 3 enemy ships'],r:'Coastal Command reports an enemy landing. Red Section, strafe the beach and stop their ships!',
+ g:[{t:0,type:'bf',n:4,near:1},{t:18,type:'he',n:3,goal:'eships',alt:900},{t:45,type:'bf',n:4,a:-.8},{t:85,type:'he',n:2,goal:'eships',alt:850}],
+ goals:()=>[[`Beachhead squads destroyed ${7-alive('infantry')}/7`,alive('infantry')===0],[`Landing ships sunk ${4-alive('eships')}/4 (need 3)`,alive('eships')<=1]],
+ check:()=>alive('infantry')===0&&alive('eships')<=1?'win':'',bonus:()=>alive('eships')===0,bt:'Sink all four ships'},
+{tr:1,t:'The Warpath',k:'Major event · break the advancing front',map:'desert',env:'storm',obj:['column','infantry','depot'],c:()=>DS.mid,sp:()=>[new V3(-5000,1250,700),new V3(DS.mid.x,1100,DS.mid.z)],tl:480,
+ b:'A full enemy push is moving along the desert warpath: infantry in the lead, panzers behind, and fuel stores feeding the advance. Survive successive attack waves and smash the supply line.',
+ o:['Destroy all 6 infantry squads','Stop at least 6 of 8 panzers','Destroy all 4 fuel tanks'],r:'Red Section, this is the main event. Enemy columns are on the warpath — every wave must be stopped.',
+ g:[{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:5,near:1},{t:30,type:'he',n:3,goal:'depot',alt:900},{t:75,type:'bf',n:4,a:.7},{t:110,type:'he',n:3,goal:'depot',alt:1000,a:-.7},{t:150,type:'bf',n:4,a:-1}],
+ goals:()=>[[`Infantry positions cleared ${6-alive('infantry')}/6`,alive('infantry')===0],[`Panzers stopped ${8-alive('column')}/8 (need 6)`,alive('column')<=2],[`Fuel tanks destroyed ${4-alive('depot')}/4`,alive('depot')===0]],
+ check:()=>alive('infantry')===0&&alive('column')<=2&&alive('depot')===0?'win':'',bonus:()=>alive('column')===0,bt:'Destroy every panzer and keep all objectives clear'}];
 const DAYSUN=SUN.clone(),MOON=new V3(.35,.42,.84).normalize();
 const DUSK=new V3(-.2,.08,.98).normalize();
 const ENV={day:{fog:0xcfc0a6,fd:FOGD,top:0x2a5694,sc:0xfff1d6,warm:1,sun:DAYSUN,lc:0xffdcb0,li:2.1,hc:0xc4d4ec,hg:0x5a4a34,hi:.45,cl:[1,1,1],sm:[1,1,1],nl:1,ex:.85},
@@ -896,7 +926,7 @@ function flak(x,y,z){emit(AD,x,y,z,0,0,0,.18,6,26,1,.7,.4,1);for(let i=0;i<3;i++
  const d=cam.position.distanceTo(tv3.set(x,y,z));if(d<1500)sfx.noise(.5,300,'lowpass',.25*(1-d/1500));}
 function objDown(o){o.dead=true;o.t=0;const sh=o.kind==='ships'||o.kind==='eships';explode(o.pos.x,o.pos.y+8,o.pos.z,o.kind==='dam'?3:1.6,sh);
  if(o.enemy){score+=150;radio('Control',sh?`Direct hit — ${o.name} is going down!`:o.kind==='dam'?'The dam is breached! Magnificent!':`${o.name} destroyed!`);banner(sh?'Ship sunk':o.kind==='dam'?'Dam breached!':'Target destroyed','+150',1.4);
-  if(o.kind==='parked'||o.kind==='depot'||o.kind==='yard')o.mesh.visible=false;if(o.kind==='dam'&&o.mesh.children[1])o.mesh.children[1].visible=false;if(o.kind==='column')o.vel.set(0,0,0);if(o.kind==='depot')explode(o.pos.x,o.pos.y+20,o.pos.z,2.4,false);}
+  if(o.kind==='parked'||o.kind==='depot'||o.kind==='yard'||o.kind==='infantry')o.mesh.visible=false;if(o.kind==='dam'&&o.mesh.children[1])o.mesh.children[1].visible=false;if(o.kind==='column')o.vel.set(0,0,0);if(o.kind==='depot')explode(o.pos.x,o.pos.y+20,o.pos.z,2.4,false);}
  else radio('Control',sh?`${o.name} is hit and going down!`:`${o.name} is down!`);
  if(o.kind!=='dam'&&fires.length<24)fires.push({x:0,y:0,z:0,t:40,e:0,o});}
 function updObjs(dt){for(const o of OBJ){if(!o.active||!o.mesh)continue;o.t-=dt;
