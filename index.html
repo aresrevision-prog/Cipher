@@ -2204,7 +2204,7 @@ async function billingToggle(){if(!me||me.num!==ADMIN)return;let cur=false,used=
   modal('💳 Storage billing',info,btn)}
 async function uploadShort(blob,fx,capArg,meta){if(!blob)return;if(blob.size>250*1024*1024)return toast('Too big — keep each video under 250MB');
   let _used=0;try{const u=await db.doc('usage/'+me.num).get();_used=u.exists?(u.data().bytes||0):0}catch(e){}
-  if(_used+blob.size>5*1024*1024*1024)return toast('Storage full — you have reached your 5GB video limit. Delete some clips to free space.');
+  if(_used+blob.size>1.5*1024*1024*1024)return toast('Storage full — you have reached your 1.5GB video limit. Delete some clips to free space.');
   const cap=((capArg!=null?capArg:(prompt('Caption (optional):')||''))+'').slice(0,140);
   toast('Uploading…');
   const ext=((blob.type||'video/webm').split('/')[1]||'webm').split(';')[0];
