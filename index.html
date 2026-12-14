@@ -2179,7 +2179,7 @@ function commentBar(id){const inp=el('input',{placeholder:'Add a comment… (@ t
 function openComments(c){if(!c)return;const list=el('div',{className:'cmlist',style:'max-height:52vh'});modal('💬 Comments',list,commentBar(c.id));watchComments(c.id,list);}
 async function likeShort(c,btn){const k='clip_like_'+c.id;if(ls(k))return;ls(k,'1');c.likes=(c.likes||0)+1;btn.querySelector('.heart').classList.add('on');btn.querySelector('small').textContent=String(c.likes);learn(c,3);try{await db.doc('clips/'+c.id).update({likes:c.likes})}catch(e){}}
 async function shareShort(c){const url=c.url||location.href;const data={title:'Cipher',text:c.cap||(c.title||'Check out this clip on Cipher'),url};try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('🔗 Link copied');}catch(e){toast('Link: '+url)}}
-async function delShort(c){if(!confirm('Delete this short?'))return;try{await db.doc('clips/'+c.id).delete()}catch(e){}try{if(c.file)await DB.sb.storage.from('clips').remove([c.file])}catch(e){}if(c.size&&c.up){try{const u=await db.doc('usage/'+c.up).get();const b=Math.max(0,(u.exists?(u.data().bytes||0):0)-c.size);await db.doc('usage/'+c.up).set({bytes:b,t:Date.now()})}catch(e){}}shClips=shClips.filter(x=>x.id!==c.id);renderShorts();}
+async function delShort(c){if(!confirm('Delete this short?'))return;try{await db.doc('clips/'+c.id).delete()}catch(e){}try{if(c.file){if(c.store==='r2'){await fetch('/api/r2',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'delete',key:c.file})})}else{await DB.sb.storage.from('clips').remove([c.file])}}}catch(e){}if(c.size&&c.up){try{const u=await db.doc('usage/'+c.up).get();const b=Math.max(0,(u.exists?(u.data().bytes||0):0)-c.size);await db.doc('usage/'+c.up).set({bytes:b,t:Date.now()})}catch(e){}}shClips=shClips.filter(x=>x.id!==c.id);renderShorts();}
 async function postShort(){let n=0;try{n=await clipsCount()}catch(e){}
   const kids=[el('p',{},'Share a video, or post a card (news / cool stuff).'),el('button',{style:'width:100%;background:linear-gradient(135deg,#2ee89f,#4d9fff);color:#06281b;font-weight:800',on:{click:()=>{closeModal();openAiMaker()}}},'✨ Make with AI'),el('button',{style:'width:100%;background:var(--acc);color:#06281b;font-weight:700',on:{click:()=>{closeModal();$('shUpload').click()}}},'📤 Upload a video'),el('button',{className:'ghost',style:'width:100%;color:var(--acc)',on:{click:()=>{closeModal();postCard()}}},'📝 Write a card'),el('button',{className:'ghost',style:'width:100%;color:var(--acc)',on:{click:()=>{closeModal();aiCard()}}},'✨ Cool thing of the day')];
   if(n)kids.push(el('button',{className:'ghost',style:'width:100%;color:var(--acc)',on:{click:()=>{closeModal();pickClip()}}},'🎞 From my saved clips ('+n+')'));
@@ -2201,9 +2201,12 @@ async function uploadShort(blob,fx,capArg,meta){if(!blob)return;if(blob.size>250
   toast('Uploading…');
   const ext=((blob.type||'video/webm').split('/')[1]||'webm').split(';')[0];
   const path=me.num+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'.'+ext;
-  try{const up=await DB.sb.storage.from('clips').upload(path,blob,{contentType:blob.type||'video/webm',upsert:false});if(up.error)throw up.error;
-    const url=DB.sb.storage.from('clips').getPublicUrl(path).data.publicUrl;
-    await db.collection('clips').add({...postAuthor(),url,file:path,cap,fx:fx||[],t:Date.now(),likes:0,size:blob.size,up:me.num,...(meta||{})});
+  let url='',store='sb';
+  try{const r=await fetch('/api/r2',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:path,contentType:blob.type||'video/webm'})});const j=await r.json().catch(()=>({}));
+    if(j&&j.configured&&j.uploadUrl){const put=await fetch(j.uploadUrl,{method:'PUT',headers:{'content-type':blob.type||'video/webm'},body:blob});if(!put.ok)throw new Error('R2 PUT '+put.status);url=j.publicUrl;store='r2'}}catch(e){console.warn('R2 upload failed, falling back to Supabase:',e)}
+  try{
+    if(!url){const up=await DB.sb.storage.from('clips').upload(path,blob,{contentType:blob.type||'video/webm',upsert:false});if(up.error)throw up.error;url=DB.sb.storage.from('clips').getPublicUrl(path).data.publicUrl}
+    await db.collection('clips').add({...postAuthor(),url,file:path,store,cap,fx:fx||[],t:Date.now(),likes:0,size:blob.size,up:me.num,...(meta||{})});
     try{await db.doc('usage/'+me.num).set({bytes:_used+blob.size,t:Date.now()})}catch(e){}
     toast('✅ Posted');await loadShorts();
   }catch(e){console.error('short upload',e);const m=(e&&(e.message||e.error||e.statusText||e.name))||'unknown';const sc=(e&&(e.statusCode||e.status))?(' ['+(e.statusCode||e.status)+']'):'';const ref=((window.CIPHER_CONFIG&&CIPHER_CONFIG.url)||'').replace(/^https?:\/\//,'').split('.')[0];toast(/bucket|not found|404/i.test(m+sc)?('No "clips" bucket in project '+ref+' — create it there'):('Upload failed: '+m+sc));}}
