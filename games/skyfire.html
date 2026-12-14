@@ -83,10 +83,11 @@ details.ctl summary{cursor:pointer;color:var(--gold);font-size:16px;margin:8px 0
 #rmenu button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:#f4ead6;font:15px Oswald,sans-serif;padding:6px 4px;min-height:36px;cursor:pointer;border-radius:6px}
 #rmenu button:hover{background:rgba(242,181,68,.15)}#rmenu button i{font-style:normal;color:#f2b544;width:14px}#rmenu small{color:#a89f8b;font:12px 'Special Elite',monospace}
 input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;min-height:40px;padding:6px 14px;margin-left:0}
-#rbt:focus-visible,#bst:focus-visible,#trk:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#rbt:focus-visible,#bst:focus-visible,#trk:focus-visible,#bmb:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bmb{min-width:66px;min-height:40px;border-radius:8px;border:1px solid rgba(242,181,68,.5);background:rgba(9,13,22,.7);color:#f2b544;font:600 14px Oswald,sans-serif;cursor:pointer}
 </style>
 <div id="rmenu" hidden><b>Radio</b><small>Keys 1–8 · Y to close</small></div>
-<div id="ctl"><button id="rbt">Radio</button><div id="tl">80%</div><div id="trk" role="slider" aria-label="Throttle" tabindex="-1"><div id="fill"></div><div id="hdl"></div></div><button id="bst" aria-label="Boost — hold"><span>Boost</span></button><button id="rkt">Rockets <b id="rkn">6</b></button></div>
+<div id="ctl"><button id="rbt">Radio</button><div id="tl">80%</div><div id="trk" role="slider" aria-label="Throttle" tabindex="-1"><div id="fill"></div><div id="hdl"></div></div><button id="bst" aria-label="Boost — hold"><span>Boost</span></button><button id="rkt">Rockets <b id="rkn">6</b></button><button id="bmb" type="button">Bombs <b id="bmn">6</b></button></div>
 <div id="ban"></div>
 <div id="radio"></div>
 
@@ -96,6 +97,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <p class="sub">Fifteen missions over the Channel, the desert and the Alps — defend our ground or go on the offensive. Break up the fighter sweeps, cover the convoy, hunt the Yellow Devil and defend Portsmere through the Blitz.</p>
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
+<label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
 <label>Graphics <select id="q"><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
 <label><input type="checkbox" id="inv"> Flight-sim pitch (W dives)</label>
 <label>Control sensitivity <input type="range" id="sens" min="0.35" max="1.2" step="0.05" value="0.65"></label>
@@ -112,7 +114,8 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <b>R F · + − · wheel</b><span>Throttle (or drag the lever) · Z idle · X full</span>
 <b>Shift · B</b><span>Boost (or hold the boost button) — limited, recharges, overheats if emptied</span>
 <b>Space · click</b><span>Fire guns (watch the heat)</span>
-<b>G · right-click</b><span>Fire a rocket — 6 per aircraft, 8 on the Hurricane. Fire with the lead circle on a locked target and about half fly true.</span>
+<b>G · right-click</b><span>Fire a rocket — 6 per aircraft, 8 on the Hurricane.</span>
+<b>H · Bombs button</b><span>Drop a gravity bomb. Six per sortie; aim over ground targets.</span>
 <b>Mouse</b><span>Click the sky to steer with the mouse</span>
 <b>T</b><span>Next target</span>
 <b>C</b><span>Chase or first-person cockpit view</span>
@@ -530,6 +533,7 @@ function drawDash(P){const x=dctx;x.fillStyle='#1a1915';x.fillRect(0,0,512,220);
 const RKG=new THREE.CylinderGeometry(.1,.1,1.5,6).rotateX(Math.PI/2),RKM=new THREE.MeshStandardMaterial({color:0x3a3a36,roughness:.5,metalness:.5}),RK=[];let rkSide=1;
 function rocketShot(){const p=player;if(!valid(p)||!valid(lock))return null;const d=lock.obj.position.distanceTo(p.obj.position);if(d>1500)return null;const lt=d/420;
  aim.copy(lock.obj.position).addScaledVector(lock.vel,lt).addScaledVector(p.vel,-lt).sub(p.obj.position).normalize();fw.set(0,0,1).applyQuaternion(p.obj.quaternion);return fw.angleTo(aim)<.1?lock:null;}
+function dropBomb(){const p=player;if(!valid(p)||state!=='play')return;if(!(p.bombs>0)){banner('Out of bombs','',1);return;}if(T-(p.bombT??-9)<.55)return;p.bombT=T;p.bombs--;fw.set(0,-1,0).applyQuaternion(p.obj.quaternion);const pos=p.obj.position.clone().addScaledVector(fw,2).add(new V3(0,-2,0));bombs.push({x:pos.x,y:pos.y,z:pos.z,vx:p.vel.x,vy:p.vel.y,vz:p.vel.z,team:0,dmg:115});$('bmn').textContent=p.bombs;banner('Bombs away',p.bombs+' remaining',.8);sfx.noise(.18,180,'lowpass',.12,.18);}
 function fireRocket(){const p=player;if(!valid(p)||state!=='play')return;if(!(p.rk>0)){banner('Out of rockets','',1);return;}if(T-(p.rkT??-9)<.35)return;p.rkT=T;p.rk--;
  const q=p.obj.quaternion;rkSide=-rkSide;const sp=new V3(rkSide*3.2,-.6,.6).applyQuaternion(q).add(p.obj.position),dir=new V3(0,0,1).applyQuaternion(q);
  let r=RK.find(x=>!x.on);if(!r){if(RK.length>=12)return;r={m:new THREE.Mesh(RKG,RKM),pos:new V3(),vel:new V3()};r.m.castShadow=true;scene.add(r.m);RK.push(r);}
@@ -625,7 +629,7 @@ function speak(who,msg,lang){if(!$('voice').checked||sfx.muted||!window.speechSy
 
 /* ---------- planes ---------- */
 let planes=[],player=null,lock=null,state='menu',T=0,score=0,kills=0,lives=3,deaths=0,MI=0,mis=null,mt=0,phase=0,endT=-1,endWin=false,endWhy='',mk={bf:0,he:0,ace:0,esc:0},NIGHT=false,ENVM='day',rkTone=0,reinfUsed=false,vecT=0,vecTgt=null,warnB=6,combatT=0,lastIntercept=-99,ltT=4,flashV=0,slowT=0,stallT=0,blk=0,lookY=0,dashT=0,chimT=0,deathT=0,shake=0,vig=0,hitMark=0,view=0,shots=0,lockT=0,warnT=0,warned=false,banT=0,menuA=0;
-const bombs=[],fires=[];
+const bombs=[],fires=[],wingRespawns=[];let wingCount=2;
 function newPlane(type,team,isP){const d=DEF[type],o=model(type);scene.add(o);
  const p={type,team,isPlayer:!!isP,d,obj:o,vel:new V3(),speed:d.cruise,thr:.75,wep:false,pr:0,rr:0,yr:0,hp:d.hp,maxhp:d.hp,rad:d.rad,alive:true,down:false,cool:0,heat:0,jam:false,lastHit:-99,inv:0,target:null,emitT:0,spin:0,slot:0,call:'',
   ai:{t:0,ev:0,evd:new V3(),st:'in',drop:0,bt:0,exit:new V3(),alt:1300}};planes.push(p);return p;}
@@ -710,7 +714,7 @@ function kill(p,src){if(p.team===0&&p.d.bomber)mk.bl=(mk.bl||0)+1;p.down=true;p.
   if(p.type==='ace'){banner('The Yellow Devil is down!',src&&src.isPlayer?'+1000':'Confirmed kill',2.5);radio('Control','Confirmed — the Gelber Teufel is going down in flames!');if(src&&src.isPlayer){score+=pts;kills++;}}
   else if(src&&src.isPlayer){score+=pts;kills++;if(kills===5){banner('Ace in a day!','Five kills this sortie',2.5);radio('Control','That’s five, Red Leader — you’re an ace!');}else banner(p.type==='he'?'Bomber down':'Enemy down','+'+pts,1.5);radio(pick(['Red Two','Red Three','Control']),pick(KILL));}else if(src&&src.call)radio(src.call,pick(['Got one!','Bandit destroyed!','He’s finished!']));}
  else if(p.isPlayer){radio('Control','Red Leader is hit! Get out of there!');lives--;deaths++;deathT=0;}
- else radio(p.call,pick(['I’m hit — bailing out!','Lost my engine, going down!','Red Leader, I’m out of it!']));
+ else {if(p.team===0&&!p.isPlayer&&(p.respawnsLeft||0)>0){p.respawnsLeft=0;wingRespawns.push({slot:p.slot,call:p.call,type:p.type,at:T+6});radio('Control',p.call+' is down. Sending a replacement aircraft.');}else radio(p.call,pick(['I’m hit — bailing out!','Lost my engine, going down!','Red Leader, I’m out of it!']));}
  if(!p.isPlayer&&Math.random()<.3){explode(p.obj.position.x,p.obj.position.y,p.obj.position.z,p.d.bomber?1.6:1,false);removeP(p);}}
 
 /* ---------- UI ---------- */
@@ -722,9 +726,16 @@ function show(id){for(const k of['menu','pause','over','brief'])$(k).hidden=k!==
 
 /* ---------- missions ---------- */
 function spawnWingmen(){const have=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)).map(p=>p.slot);
- for(const[slot,call]of[[1,'Red Two'],[-1,'Red Three']]){if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call=call;w.hp=w.maxhp=80;
+ const calls=['Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+ for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;
+  const side=i%2===0?-1:1,row=Math.floor(i/2);
   prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
-  w.obj.position.copy(player.obj.position).addScaledVector(prt,slot*45).addScaledVector(pfw,-35);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
+  w.obj.position.copy(player.obj.position).addScaledVector(prt,side*(42+row*18)).addScaledVector(pfw,-38-row*24);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
+function processWingRespawns(){for(let i=wingRespawns.length-1;i>=0;i--){const q=wingRespawns[i];if(T<q.at)continue;if(state!=='play'||!valid(player)){q.at=T+1;continue;}
+ const w=newPlane(q.type,0);w.slot=q.slot;w.call=q.call;w.hp=w.maxhp=80;w.respawnsLeft=0;w.inv=3;
+ prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
+ const side=q.slot%2===0?1:-1,row=Math.floor((q.slot-1)/2);w.obj.position.copy(player.obj.position).addScaledVector(prt,side*(48+row*18)).addScaledVector(pfw,-65-row*24);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);
+ radio(w.call,'Back in formation, Leader. One more life used.');banner(w.call+' respawned','Last life used',1.6);wingRespawns.splice(i,1);}}
 const alive=k=>OBJ.filter(o=>o.kind===k&&o.active&&!o.dead).length;
 const spawned=()=>!!mis&&phase>=mis.g.length,left=()=>planes.some(p=>p.team===1&&valid(p)),clear=()=>spawned()&&!left();
 const convoyC=()=>{const v=new V3();let n=0;for(const o of ships)if(!o.dead){v.add(o.pos);n++;}return n?v.multiplyScalar(1/n):ships[0].pos.clone();};
@@ -841,7 +852,7 @@ function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p));if
 const RCMDS=[['atk','Attack my target'],['cov','Cover me'],['form','Form up on me'],['bomb','Go for the bombers'],['free','Free hunt'],['stat','Status report'],['vec','Control: vector to bandits'],['reinf','Control: send reinforcements']];
 {const m=$('rmenu');RCMDS.forEach(([k,n],i)=>{const b=document.createElement('button'),ii=document.createElement('i');ii.textContent=i+1;b.append(ii,n);b.onclick=()=>{radioCmd(i);b.blur();};m.insertBefore(b,m.querySelector('small'));});}
 function toggleRadio(){if(state==='play')$('rmenu').hidden=!$('rmenu').hidden;if(document.activeElement)document.activeElement.blur();}
-$('rbt').onclick=toggleRadio;$('rkt').onclick=()=>{fireRocket();$('rkt').blur();};
+$('rbt').onclick=toggleRadio;$('rkt').onclick=()=>{fireRocket();$('rkt').blur();};$('bmb').onclick=()=>{dropBomb();$('bmb').blur();};
 function radioCmd(i){const c=RCMDS[i];if(!c||state!=='play')return;$('rmenu').hidden=true;const k=c[0];
  if(k==='atk'){if(valid(lock))order('atk');else banner('No target locked','Press T to pick one',1.2);}else if(k==='stat')status();else if(k==='vec')vector();else if(k==='reinf')reinforce();else order(k);}
 function status(){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p));if(!w.length){radio('Control','Your section is gone, Red Leader. You’re on your own.');return;}
@@ -904,14 +915,14 @@ function renderMenu(){const ml=$('ml');ml.textContent='';for(const tr of[0,1]){c
 function brief(i){const m=MIS[i];$('bk').textContent=`${m.tr?'Offensive':'Defence'} ${tix(i)+1} of ${tcount(m.tr||0)} · ${MAPN[m.map||'channel']} · ${m.k}${m.env==='storm'?' · storm':m.env==='dusk'?' · dusk':''}`;renderAC();$('bt').textContent=m.t;$('bs').textContent=m.b;const ul=$('bo');ul.textContent='';
  for(const t of m.o){const li=document.createElement('li');li.textContent=t;ul.append(li);}const li=document.createElement('li');li.className='sx';li.textContent=`Stars: complete it · lose no aircraft · ${m.bt}`;ul.append(li);
  state='brief';show('brief');$('go').onclick=()=>startMission(i);}
-function resetPlayer(){const p=player,c=mis?mis.c():TOWN;p.rk=(p.d.rockets||6)+(mis&&mis.tr?4:0);p.boost=1;p.bLock=false;p.wep=false;p.alive=true;p.down=false;p.hp=p.maxhp;p.heat=0;p.jam=false;p.inv=3;p.speed=165;p.thr=.8;p.pr=p.rr=p.yr=0;
+function resetPlayer(){const p=player,c=mis?mis.c():TOWN;p.rk=(p.d.rockets||6)+(mis&&mis.tr?4:0);p.bombs=6;p.bombT=-9;p.boost=1;p.bLock=false;p.wep=false;p.alive=true;p.down=false;p.hp=p.maxhp;p.heat=0;p.jam=false;p.inv=3;p.speed=165;p.thr=.8;p.pr=p.rr=p.yr=0;
  if(mis&&mis.sp){const[a,b]=mis.sp();p.obj.position.copy(a);p.obj.lookAt(b.x,a.y,b.z);}else{p.obj.position.set(c.x-200,1250,c.z-1700);p.obj.lookAt(c.x-200,1250,c.z+5000);}p.vel.set(0,0,p.speed).applyQuaternion(p.obj.quaternion);if(!p.obj.parent)scene.add(p.obj);snapCam();}
-function clearAll(){RK.forEach(r=>{r.on=false;r.m.visible=false;});for(const c of chutes)scene.remove(c.g);chutes.length=0;for(const p of planes)if(p!==player)scene.remove(p.obj);planes=[player];for(const b of BUL)b.on=false;bombs.length=0;fires.length=0;DB.length=0;for(const p of parts)pool.push(p);parts.length=0;}
+function clearAll(){wingRespawns.length=0;RK.forEach(r=>{r.on=false;r.m.visible=false;});for(const c of chutes)scene.remove(c.g);chutes.length=0;for(const p of planes)if(p!==player)scene.remove(p.obj);planes=[player];for(const b of BUL)b.on=false;bombs.length=0;fires.length=0;DB.length=0;for(const p of parts)pool.push(p);parts.length=0;}
 function setObjs(kinds){OBJ.forEach(o=>{o.hp=100;o.dead=false;o.t=0;o.active=kinds.includes(o.kind);if(o.mesh){o.mesh.visible=true;o.mesh.rotation.z=0;o.mesh.traverse(c=>{c.visible=true;if(c.userData.p0){c.position.copy(c.userData.p0);c.rotation.set(0,0,0);}});if(o.p0){o.pos.copy(o.p0);if(o.v0)o.vel.copy(o.v0);}else o.mesh.position.y=o.y0;if(o.active)scene.add(o.mesh);else scene.remove(o.mesh);}});
  ships.forEach((o,k)=>o.mesh.position.set(-3000-k*240,0,3300+(k%2)*70));}
 function startMission(i){MI=i;mis=MIS[i];sfx.init();clearAll();setMap(mis.map||'channel');setObjs(mis.obj);
  reinfUsed=false;vecT=0;vecTgt=null;warnB=6;combatT=0;$('rmenu').hidden=true;setPlayerType(PR.ac||'spit');setEnv(mis.env||(mis.night?'night':'day'));setDefences();mk={bf:0,he:0,ace:0,esc:0,bl:0};score=0;kills=0;deaths=0;lives=3;mt=0;phase=0;endT=-1;lock=null;deathT=0;vig=0;warned=false;$('radio').textContent='';
- resetPlayer();spawnWingmen();spawnGroup({team:0,type:'spit',n:2,call:'Yellow'});state='play';show(null);applyQ();if(document.activeElement)document.activeElement.blur();radio('Control',mis.r);banner(mis.t,mis.k,2.8);}
+ resetPlayer();wingCount=clamp(+$('wingCount').value||0,0,8);spawnWingmen();state='play';show(null);applyQ();if(document.activeElement)document.activeElement.blur();radio('Control',mis.r);banner(mis.t,mis.k,2.8);}
 function endMission(win,why){if(endT>=0)return;endWin=win;endWhy=why;endT=2.8;banner(win?'Mission accomplished':'Mission failed',win?'Returning to base':why,3);radio('Control',win?'Good work, Red Section. Come on home.':'Abort, Red Section. Return to base.');}
 function missionUpdate(dt){if(endT>=0){endT-=dt;if(endT<0)results();return;}mt+=dt;
  while(phase<mis.g.length&&mt>=mis.g[phase].t){spawnGroup(mis.g[phase]);phase++;}
@@ -953,7 +964,7 @@ function musWant(dt){if(!MUS.in)return;let w='theme';if(state==='play'||state===
 const K={},ms={x:0,y:0},TT={id:null,ox:0,oy:0,x:0,y:0,fire:0};let mDown=false;
 addEventListener('keydown',e=>{K[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&state==='play')e.preventDefault();if(e.repeat)return;
  if(e.code==='KeyP'||e.code==='Escape')pause(state==='play');else if(e.code==='KeyM')sfx.mute();
- else if(state==='play'){if(e.code==='KeyC')view^=1;else if(e.code==='KeyG')fireRocket();else if(e.code==='KeyZ')player.thr=0;else if(e.code==='KeyX')player.thr=1;else if(e.code==='KeyT')cycleLock(true);else if(e.code==='KeyY')toggleRadio();else if(/^Digit[1-8]$/.test(e.code))radioCmd(+e.code.slice(5)-1);}
+ else if(state==='play'){if(e.code==='KeyC')view^=1;else if(e.code==='KeyG')fireRocket();else if(e.code==='KeyH')dropBomb();else if(e.code==='KeyZ')player.thr=0;else if(e.code==='KeyX')player.thr=1;else if(e.code==='KeyT')cycleLock(true);else if(e.code==='KeyY')toggleRadio();else if(/^Digit[1-8]$/.test(e.code))radioCmd(+e.code.slice(5)-1);}
  else if(state==='brief'){if(e.code==='Enter')$('go').click();else if(e.code==='Escape')toMenu();}});
 addEventListener('keyup',e=>{K[e.code]=false;});addEventListener('blur',()=>{for(const k in K)K[k]=false;mDown=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -989,6 +1000,7 @@ function playerCtl(dt){const p=player,inv=$('inv').checked;
  p.heat=Math.max(0,p.heat-dt*.2);if(p.jam&&p.heat<.35)p.jam=false;
  const stl=p.stall||0;if(stl>.1){shake=Math.max(shake,.12*stl);stallT-=dt;if(stallT<=0){stallT=.45;sfx.beep(stl>.5?520:440);sfx.noise(.3,70,'lowpass',.35*stl);}}
  blk=clamp(blk+((p.g||1)>6?((p.g-6)*.35):-.6)*dt,0,1);
+ $('bmn').textContent=p.bombs??6;
  if(p.rk>0&&rocketShot()){rkTone-=dt;if(rkTone<=0){rkTone=.3;sfx.beep(1250);}}else rkTone=0;
  if(T-p.lastHit>6&&p.hp<p.maxhp)p.hp=Math.min(p.maxhp,p.hp+3*dt);if(p.inv>0)p.inv-=dt;
  const pos=p.obj.position,gh=heightAt(pos.x,pos.z);if(pos.y<Math.max(gh,0)+3){p.hp=0;kill(p,null);p.down=true;}
@@ -1066,6 +1078,7 @@ applyQ();
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='pause')dt=0;if(slowT>0){slowT-=dt;dt*=.35;}T+=dt;waterU.time.value+=dt;
  if(state==='play'){
+  processWingRespawns();
   if(valid(player))playerCtl(dt);else if(player.alive&&player.down)fall(player,dt);
   else{deathT+=dt;if(deathT>3&&endT<0){if(lives>0){resetPlayer();radio('Control','New kite ready, Red Leader. Back into it.');}else endMission(false,'You ran out of aircraft.');}}
   for(const p of planes){if(p===player||!p.alive)continue;if(p.down)fall(p,dt);else think(p,dt);}
@@ -1080,7 +1093,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  updParts(dt);updObjs(dt);updDebris(dt);updChutes(dt);if(MAP==='channel')updWorld(dt);
  if(dt>0){updBullets(dt);updRockets(dt);}
  for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.vy-=9.8*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;put(SM,b.x,b.y,b.z,1.8,.12,.12,.12,1);const gh=heightAt(b.x,b.z);
-  if(b.y<Math.max(gh,0)){bombs.splice(i,1);explode(b.x,Math.max(gh,0)+3,b.z,1.3,gh<0);if(state==='play')for(const o of OBJ){if(!o.active||o.dead||!!o.enemy!==(b.team===0)||Math.hypot(b.x-o.pos.x,b.z-o.pos.z)>o.r)continue;o.hp=Math.max(0,o.hp-o.dmg);if(o.kind==='town'||o.kind==='city'){if(fires.length<22&&Math.random()<.35)fires.push({x:b.x,y:gh,z:b.z,t:40,e:0});}else if(o.hp<=0)objDown(o);else if(fires.length<24)fires.push({x:0,y:0,z:0,t:14,e:0,o});}}}
+  if(b.y<Math.max(gh,0)){bombs.splice(i,1);explode(b.x,Math.max(gh,0)+3,b.z,1.3,gh<0);if(state==='play')for(const o of OBJ){if(!o.active||o.dead||!!o.enemy!==(b.team===0)||Math.hypot(b.x-o.pos.x,b.z-o.pos.z)>o.r)continue;o.hp=Math.max(0,o.hp-(b.dmg||35));if(o.kind==='town'||o.kind==='city'){if(fires.length<22&&Math.random()<.35)fires.push({x:b.x,y:gh,z:b.z,t:40,e:0});}else if(o.hp<=0)objDown(o);else if(fires.length<24)fires.push({x:0,y:0,z:0,t:14,e:0,o});}}}
  for(let i=fires.length-1;i>=0;i--){const f=fires[i];f.t-=dt;f.e-=dt;if(f.o){f.x=f.o.pos.x+rand(-8,8);f.y=f.o.pos.y+6;f.z=f.o.pos.z+rand(-8,8);}if(f.t<=0){fires.splice(i,1);continue;}if(f.e<=0){f.e=.09;emit(SM,f.x+rand(-6,6),f.y+4,f.z+rand(-6,6),rand(-2,2)+4,rand(10,18),rand(-2,2),rand(5,9),8,50,.18,.17,.16,.55,.2,-.5);emit(AD,f.x+rand(-5,5),f.y+2,f.z+rand(-5,5),0,rand(6,12),0,.7,8,3,1,.5,.15,.8);}}
  flush(SM);flush(AD);
  if(banT>0){banT-=dt;if(banT<=0)$('ban').classList.remove('on');}
