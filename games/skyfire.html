@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skyfire 1940</title>
-<meta name="claude:search" content="A 3D WW2 aerial combat game played in the browser. Fly a Spitfire with two wingmen over sunlit islands, dogfight Bf 109 fighters and stop He 111 bomber waves before they flatten the town. Two campaigns of defence and attack missions over the Channel islands, a North African desert and an Alpine valley: fighter sweeps, bomber intercepts, convoy cover, radar defence, an ace hunt and the Blitz, with a first-person cockpit, stall and spin physics, three fighters to choose, unguided rockets, radio commands to wingmen and Control, a dynamic orchestral soundtrack or your own music, storms and dusk raids. Arcade flight in the style of Ace Combat, with tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
+<meta name="claude:search" content="A 3D WWII aerial combat game played in the browser. Fly a Spitfire with your wingmen across the Channel, North Africa, the Alps, Sicily and the Eastern Front. Dogfight enemy fighters, intercept bombers, escort strike aircraft and defend ground targets across nineteen missions. Includes a first-person cockpit, stall and spin physics, selectable aircraft and wing formations, radio commands, rockets, bombs, dynamic music, storms, dusk raids, tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +94,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="ov" id="menu"><div class="card">
 <div class="kick">Fighter Command · summer 1940</div>
 <h1>Skyfire</h1>
-<p class="sub">Fifteen missions over the Channel, the desert and the Alps — defend our ground or go on the offensive. Break up the fighter sweeps, cover the convoy, hunt the Yellow Devil and defend Portsmere through the Blitz.</p>
+<p class="sub">Nineteen missions over the Channel, the desert, the Alps, Sicily and the Eastern Front — defend our ground or go on the offensive. Break up fighter sweeps, escort strike aircraft, cover the convoy and hunt enemy aces.</p>
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
 <label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
@@ -757,7 +757,7 @@ function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,12),row=Math.flo
  return{side:sign*(54+row*15),back:row*48,up:row*3};}
 function spawnWingmen(){const have=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)).map(p=>p.slot);
  const calls=['Two','Three','Four','Five','Six','Seven','Eight','Nine'];
- for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;
+ for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;if($('formation').value==='wall'){w.order='wall';w.orderT=99999;w.wallSlot=slot;}
   const off=formationOffset(slot);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
   w.obj.position.copy(player.obj.position).addScaledVector(prt,off.side).addScaledVector(pfw,-off.back).addScaledVector(UP,off.up);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
 function processWingRespawns(){for(let i=wingRespawns.length-1;i>=0;i--){const q=wingRespawns[i];if(T<q.at)continue;if(state!=='play'||!valid(player)){q.at=T+1;continue;}
