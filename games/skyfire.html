@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skyfire 1940</title>
-<meta name="claude:search" content="A 3D WW2 aerial combat game played in the browser. Fly a Spitfire with two wingmen over sunlit islands, dogfight Bf 109 fighters and stop He 111 bomber waves before they flatten the town. Two campaigns of defence and attack missions over the Channel islands, a North African desert and an Alpine valley: fighter sweeps, bomber intercepts, convoy cover, radar defence, an ace hunt and the Blitz, with a first-person cockpit, stall and spin physics, three fighters to choose, unguided rockets, radio commands to wingmen and Control, a dynamic orchestral soundtrack or your own music, storms and dusk raids. Arcade flight in the style of Ace Combat, with tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
+<meta name="claude:search" content="A 3D WWII aerial combat game played in the browser. Fly a Spitfire with your wingmen across the Channel, North Africa, the Alps, Sicily and the Eastern Front. Dogfight enemy fighters, intercept bombers, escort strike aircraft and defend ground targets across nineteen missions. Includes a first-person cockpit, stall and spin physics, selectable aircraft and wing formations, radio commands, rockets, bombs, dynamic music, storms, dusk raids, tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
@@ -86,7 +86,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 #rbt:focus-visible,#bst:focus-visible,#trk:focus-visible,#bmb:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #bmb{min-width:66px;min-height:40px;border-radius:8px;border:1px solid rgba(242,181,68,.5);background:rgba(9,13,22,.7);color:#f2b544;font:600 14px Oswald,sans-serif;cursor:pointer}
 </style>
-<div id="rmenu" hidden><b>Radio</b><small>Keys 1–8 · Y to close</small></div>
+<div id="rmenu" hidden><b>Radio</b><small>Keys 1–9 · Q: wall ahead · Y to close</small></div>
 <div id="ctl"><button id="rbt">Radio</button><div id="tl">80%</div><div id="trk" role="slider" aria-label="Throttle" tabindex="-1"><div id="fill"></div><div id="hdl"></div></div><button id="bst" aria-label="Boost — hold"><span>Boost</span></button><button id="rkt">Rockets <b id="rkn">6</b></button><button id="bmb" type="button">Bombs <b id="bmn">6</b></button></div>
 <div id="ban"></div>
 <div id="radio"></div>
@@ -94,11 +94,11 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="ov" id="menu"><div class="card">
 <div class="kick">Fighter Command · summer 1940</div>
 <h1>Skyfire</h1>
-<p class="sub">Fifteen missions over the Channel, the desert and the Alps — defend our ground or go on the offensive. Break up the fighter sweeps, cover the convoy, hunt the Yellow Devil and defend Portsmere through the Blitz.</p>
+<p class="sub">Twenty-two missions over the Channel, the desert, the Alps, Sicily and the Eastern Front — defend our ground or go on the offensive. Break up fighter sweeps, escort strike aircraft, cover the convoy and hunt enemy aces.</p>
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
 <label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
-<label>Formation <select id="formation"><option value="vic">Vic · classic</option><option value="line">Line abreast</option><option value="echelon">Echelon</option><option value="diamond">Diamond</option><option value="trail">Trail</option></select></label>
+<label>Formation <select id="formation"><option value="vic">Vic · classic</option><option value="line">Line abreast</option><option value="echelon">Echelon</option><option value="diamond">Diamond</option><option value="trail">Trail</option><option value="wall">Wall ahead · Q</option></select></label>
 <label>Graphics <select id="q"><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
 <label><input type="checkbox" id="inv"> Flight-sim pitch (W dives)</label>
 <label>Control sensitivity <input type="range" id="sens" min="0.35" max="1.2" step="0.05" value="0.65"></label>
@@ -111,7 +111,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <details class="ctl"><summary>Controls</summary><div class="keys">
 <b>W S · ↑ ↓</b><span>Pitch</span>
 <b>A D · ← →</b><span>Roll</span>
-<b>Q E</b><span>Rudder</span>
+<b>U E</b><span>Rudder · Q orders a wall formation ahead of you</span>
 <b>R F · + − · wheel</b><span>Throttle (or drag the lever) · Z idle · X full</span>
 <b>Shift · B</b><span>Boost (or hold the boost button) — limited, recharges, overheats if emptied</span>
 <b>Space · click</b><span>Fire guns (watch the heat)</span>
@@ -121,7 +121,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <b>T</b><span>Next target</span>
 <b>C</b><span>Chase or first-person cockpit view</span>
 <b>V (hold)</b><span>Look behind</span>
-<b>Y · 1–8</b><span>Radio: orders to wingmen and calls to Control (Y shows the list)</span>
+<b>Y · 1–9</b><span>Radio: wingman orders and Control calls (Y shows the list); Q forms a wall ahead</span>
 <b>Stalls</b><span>Too slow or pulling too hard and the wing stalls — push the nose down. In a spin: stick forward, opposite rudder.</span>
 <b>P · M</b><span>Pause · mute</span>
 </div>
@@ -679,7 +679,7 @@ function steer(p,dest){lc.copy(dest).sub(p.obj.position);const L=lc.length()||1;
  else{const re=Math.atan2(-x,y);o.r=clamp(re*2.2,-1,1);o.p=Math.abs(re)<1.3?clamp(off*1.8,0,1):.15;o.y=0;}
  o.off=off;return o;}
 const valid=q=>q&&q.alive&&!q.down;
-function pickTarget(p){if(p.order&&p.orderT>0){if(p.order==='atk'&&valid(lock))return lock;if(p.order==='form')return null;if(p.order==='bomb'){let b=null,bd=1e9;for(const q of planes)if(q.type==='he'&&q.team!==p.team&&valid(q)){const d=q.obj.position.distanceTo(p.obj.position);if(d<bd){bd=d;b=q;}}if(b)return b;}if(p.order==='cov'&&valid(player)){let b=null,bd=1e9;for(const q of planes)if(q.team!==p.team&&valid(q)){const d=q.obj.position.distanceTo(player.obj.position);if(d<bd){bd=d;b=q;}}if(b)return b;}}
+function pickTarget(p){if(p.order&&p.orderT>0){if(p.order==='atk'&&valid(lock))return lock;if(p.order==='form'||p.order==='wall')return null;if(p.order==='bomb'){let b=null,bd=1e9;for(const q of planes)if(q.type==='he'&&q.team!==p.team&&valid(q)){const d=q.obj.position.distanceTo(p.obj.position);if(d<bd){bd=d;b=q;}}if(b)return b;}if(p.order==='cov'&&valid(player)){let b=null,bd=1e9;for(const q of planes)if(q.team!==p.team&&valid(q)){const d=q.obj.position.distanceTo(player.obj.position);if(d<bd){bd=d;b=q;}}if(b)return b;}}
  let best=null,bs=1e9;for(const q of planes){if(q.team===p.team||!valid(q))continue;let s=q.obj.position.distanceTo(p.obj.position);if(q.isPlayer)s*=.7;if(q.type==='he'&&p.team===0)s*=.8;if(s<bs){bs=s;best=q;}}return best;}
 function gunFire(p){const d=p.d;gd.set(0,0,1).applyQuaternion(p.obj.quaternion);
  if(p.isPlayer&&$('assist').checked&&valid(lock)){const dd=lock.obj.position.distanceTo(p.obj.position),lt=dd/880;if(dd<900){aim.copy(lock.obj.position).addScaledVector(lock.vel,lt).addScaledVector(p.vel,-lt).sub(p.obj.position).normalize();if(gd.angleTo(aim)<.09)gd.copy(aim);}}for(const g of d.guns)shoot(p,g[0],g[1],g[2],gd,p.isPlayer?.0035:p.team===1?.016:.011,d.dmg);
@@ -692,7 +692,7 @@ function think(p,dt){const A=p.ai,pos=p.obj.position;A.t-=dt;p.cool-=dt;if(p.ord
   if(A.ev>0){A.ev-=dt;dest.copy(pos).addScaledVector(A.evd,600);}
   else{fw.set(0,0,1).applyQuaternion(tg.obj.quaternion);rt.copy(pos).sub(tg.obj.position);if(dist<450&&fw.dot(rt)/dist>.85&&Math.random()<dt*(p.team?.9:.5)){A.ev=rand(1.4,2.8);A.evd.set(rand(-1,1),rand(-.3,.6),rand(-1,1)).normalize();}}
   if(dist<260&&A.ev<=0){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);if(fw.dot(lc.copy(tg.obj.position).sub(pos))>0)p.thr=.55;}}
- else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const off=formationOffset(p.slot);dest.copy(player.obj.position).addScaledVector(pfw,260-off.back).addScaledVector(prt,off.side).addScaledVector(UP,off.up);p.thr=player.thr;}
+ else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const off=formationOffset(p.order==='wall'&&p.orderT>0?p.wallSlot:p.slot);dest.copy(player.obj.position).addScaledVector(pfw,260-off.back).addScaledVector(prt,off.side).addScaledVector(UP,off.up);p.thr=player.thr;}
  else dest.set(TOWN.x,1600,TOWN.z);
  tv3.copy(pos).addScaledVector(p.vel,4);const gh=Math.max(0,heightAt(tv3.x,tv3.z),heightAt(pos.x,pos.z));
  if(tv3.y<gh+230||pos.y<gh+160){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);dest.copy(pos).addScaledVector(fw,300);dest.y=pos.y+900;A.ev=0;}
@@ -748,15 +748,16 @@ const showBest=()=>{$('best').textContent=best?`Best score: ${best.toLocaleStrin
 function show(id){for(const k of['menu','pause','over','brief'])$(k).hidden=k!==id;}
 
 /* ---------- missions ---------- */
-function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,8),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
+function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,12),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
  if($('formation').value==='line')return{side:sign*(58+row*24),back:0,up:0};
  if($('formation').value==='echelon')return{side:sign*(46+row*18),back:35+row*76,up:0};
  if($('formation').value==='diamond'){const a=[[-52,0],[52,0],[-96,88],[96,88],[-52,176],[52,176],[-145,264],[145,264]][i-1];return{side:slot<0?-Math.abs(a[0]):a[0],back:a[1],up:0};}
  if($('formation').value==='trail')return{side:slot<0?-10:10,back:i*78,up:0};
+ if($('formation').value==='wall')return{side:sign*(90+row*82),back:-220,up:0};
  return{side:sign*(54+row*15),back:row*48,up:row*3};}
 function spawnWingmen(){const have=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)).map(p=>p.slot);
  const calls=['Two','Three','Four','Five','Six','Seven','Eight','Nine'];
- for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;
+ for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;if($('formation').value==='wall'){w.order='wall';w.orderT=99999;w.wallSlot=slot;}
   const off=formationOffset(slot);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
   w.obj.position.copy(player.obj.position).addScaledVector(prt,off.side).addScaledVector(pfw,-off.back).addScaledVector(UP,off.up);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
 function processWingRespawns(){for(let i=wingRespawns.length-1;i>=0;i--){const q=wingRespawns[i];if(T<q.at)continue;if(state!=='play'||!valid(player)){q.at=T+1;continue;}
@@ -914,14 +915,15 @@ const ACS=[['spit','Spitfire Mk I','Fast and agile'],['hurri','Hurricane Mk I','
 function renderAC(){const el=$('acs');el.textContent='';const cur=PR.ac||'spit';for(const[k,n,d]of ACS){const b=document.createElement('button'),t=document.createElement('b'),sm=document.createElement('small'),lk=k==='spit5'&&PR.u<5;
  b.className='acb'+(cur===k&&!lk?' on':'');b.disabled=lk;t.textContent=n;sm.textContent=lk?'Unlocks after Harbour Raid':d;b.append(t,sm);b.onclick=()=>{PR.ac=k;try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}renderAC();};el.append(b);}}
 function setPlayerType(t){if(!DEF[t]||(t==='spit5'&&PR.u<5))t='spit';if(player.type===t)return;scene.remove(player.obj);player.type=t;player.d=DEF[t];player.obj=model(t);scene.add(player.obj);player.hp=player.maxhp=DEF[t].hp;player.rad=DEF[t].rad;player.canopy=player.obj.getObjectByName('canopy');}
-function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p));if(!w.length){banner('No wingmen left','',1.2);return;}for(const p of w){p.order=o==='free'?null:o;p.orderT=o==='form'?12:30;p.ai.t=0;}
- radio('Red Leader',{atk:'Red Section, attack my target!',cov:'Red Section, cover me!',form:'Red Section, form up on me.',bomb:'Red Section, go for the bombers!',free:'Red Section, free hunt — pick your own targets.'}[o]);
+function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)&&(o!=='wall'||p.slot!==0));if(!w.length){banner('No wingmen left','',1.2);return;}for(let i=0;i<w.length;i++){const p=w[i];p.order=o==='free'?null:o;p.wallSlot=o==='wall'?i+1:0;p.orderT=o==='form'?12:o==='wall'?99999:30;p.ai.t=0;}
+ radio('Red Leader',{atk:'Red Section, attack my target!',cov:'Red Section, cover me!',form:'Red Section, form up on me.',wall:'Red Section, form a wall ahead of me!',bomb:'Red Section, go for the bombers!',free:'Red Section, free hunt — pick your own targets.'}[o]);
  setTimeout(()=>{if(valid(w[0]))radio(w[0].call,pick(['Wilco.','Understood, Leader.','On my way.','Roger.']));},1100);}
-const RCMDS=[['atk','Attack my target'],['cov','Cover me'],['form','Form up on me'],['bomb','Go for the bombers'],['free','Free hunt'],['stat','Status report'],['vec','Control: vector to bandits'],['reinf','Control: send reinforcements']];
+const RCMDS=[['atk','Attack my target'],['cov','Cover me'],['form','Form up on me'],['wall','Wall ahead of me · Q'],['bomb','Go for the bombers'],['free','Free hunt'],['stat','Status report'],['vec','Control: vector to bandits'],['reinf','Control: send reinforcements']];
 {const m=$('rmenu');RCMDS.forEach(([k,n],i)=>{const b=document.createElement('button'),ii=document.createElement('i');ii.textContent=i+1;b.append(ii,n);b.onclick=()=>{radioCmd(i);b.blur();};m.insertBefore(b,m.querySelector('small'));});}
 function toggleRadio(){if(state==='play')$('rmenu').hidden=!$('rmenu').hidden;if(document.activeElement)document.activeElement.blur();}
 $('rbt').onclick=toggleRadio;$('rkt').onclick=()=>{fireRocket();$('rkt').blur();};$('bmb').onclick=()=>{dropBomb();$('bmb').blur();};
-function radioCmd(i){const c=RCMDS[i];if(!c||state!=='play')return;$('rmenu').hidden=true;const k=c[0];
+function wallCommand(){if(state!=='play')return;$('formation').value='wall';try{localStorage.setItem('skyfire-formation','wall');}catch(e){}order('wall');banner('Wall formation','Wingmen moving ahead of you',1.8);}
+function radioCmd(i){const c=RCMDS[i];if(!c||state!=='play')return;$('rmenu').hidden=true;const k=c[0];if(k==='wall'){wallCommand();return;}
  if(k==='atk'){if(valid(lock))order('atk');else banner('No target locked','Press T to pick one',1.2);}else if(k==='stat')status();else if(k==='vec')vector();else if(k==='reinf')reinforce();else order(k);}
 function status(){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p));if(!w.length){radio('Control','Your section is gone, Red Leader. You’re on your own.');return;}
  radio('Red Leader','Red Section, report.');w.forEach((p,i)=>setTimeout(()=>{if(!valid(p))return;const h=Math.round(p.hp/p.maxhp*100);radio(p.call,`${h<40?'Badly shot up — ':''}airframe ${h}%. ${valid(p.target)?'Engaging a '+p.target.d.name+'.':'On your wing.'}`);},900+i*1600));}
@@ -1016,7 +1018,7 @@ function applyQ(){const q=Qv=+$('q').value;R.setPixelRatio(q===2?Math.min(device
  if(R.shadowMap.enabled!==sh){R.shadowMap.enabled=sh;sunL.castShadow=sh;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});}
  CL.g.instanceCount=Math.floor(CL.total*(q===0?.55:1)*(MAP==='desert'?.3:1));trees.count=q===0?Math.floor(trees.total*.5):trees.total;resize();}
 $('q').onchange=()=>{applyQ();try{localStorage.setItem('skyfire-q',$('q').value);}catch(e){}};
-try{const s=localStorage.getItem('skyfire-q');if(s)$('q').value=s;if(localStorage.getItem('skyfire-inv')==='1')$('inv').checked=true;const f=localStorage.getItem('skyfire-formation');if(f&&['vic','line','echelon','diamond','trail'].includes(f))$('formation').value=f;}catch(e){}
+try{const s=localStorage.getItem('skyfire-q');if(s)$('q').value=s;if(localStorage.getItem('skyfire-inv')==='1')$('inv').checked=true;const f=localStorage.getItem('skyfire-formation');if(f&&['vic','line','echelon','diamond','trail','wall'].includes(f))$('formation').value=f;}catch(e){}
 $('formation').onchange=()=>{try{localStorage.setItem('skyfire-formation',$('formation').value);}catch(e){}};
 ['sens','assist'].forEach(k=>{try{const v=localStorage.getItem('skyfire-'+k);if(v!==null){if(k==='assist')$(k).checked=v==='1';else $(k).value=v;}}catch(e){}$(k).onchange=()=>{try{localStorage.setItem('skyfire-'+k,k==='assist'?($(k).checked?'1':'0'):$(k).value);}catch(e){}};});
 $('inv').onchange=()=>{try{localStorage.setItem('skyfire-inv',$('inv').checked?'1':'0');}catch(e){}};
@@ -1033,7 +1035,7 @@ function musWant(dt){if(!MUS.in)return;let w='theme';if(state==='play'||state===
 const K={},ms={x:0,y:0},TT={id:null,ox:0,oy:0,x:0,y:0,fire:0};let mDown=false;
 addEventListener('keydown',e=>{K[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&state==='play')e.preventDefault();if(e.repeat)return;
  if(e.code==='KeyP'||e.code==='Escape')pause(state==='play');else if(e.code==='KeyM')sfx.mute();
- else if(state==='play'){if(e.code==='KeyC')view^=1;else if(e.code==='KeyG')fireRocket();else if(e.code==='KeyH')dropBomb();else if(e.code==='KeyZ')player.thr=0;else if(e.code==='KeyX')player.thr=1;else if(e.code==='KeyT')cycleLock(true);else if(e.code==='KeyY')toggleRadio();else if(/^Digit[1-8]$/.test(e.code))radioCmd(+e.code.slice(5)-1);}
+ else if(state==='play'){if(e.code==='KeyC')view^=1;else if(e.code==='KeyG')fireRocket();else if(e.code==='KeyH')dropBomb();else if(e.code==='KeyZ')player.thr=0;else if(e.code==='KeyX')player.thr=1;else if(e.code==='KeyT')cycleLock(true);else if(e.code==='KeyY')toggleRadio();else if(e.code==='KeyQ'){K.KeyQ=false;wallCommand();}else if(/^Digit[1-9]$/.test(e.code))radioCmd(+e.code.slice(5)-1);}
  else if(state==='brief'){if(e.code==='Enter')$('go').click();else if(e.code==='Escape')toMenu();}});
 addEventListener('keyup',e=>{K[e.code]=false;});addEventListener('blur',()=>{for(const k in K)K[k]=false;mDown=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1053,7 +1055,7 @@ function cycleLock(next){const P=player;pfw.set(0,0,1).applyQuaternion(P.obj.qua
 const KS={p:0,r:0,y:0},SENS=()=>+$('sens').value;
 function playerCtl(dt){const p=player,inv=$('inv').checked;
  let pi=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-ms.y-TT.y;if(inv)pi=-pi;
- const ro=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+ms.x+TT.x,ya=(K.KeyE?1:0)-(K.KeyQ?1:0);
+ const ro=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+ms.x+TT.x,ya=(K.KeyE?1:0)-(K.KeyU?1:0);
  const dec=Math.exp(-dt*2.2);ms.x*=dec;ms.y*=dec;
  p.thr=clamp(p.thr+((K.KeyR||K.Equal||K.NumpadAdd?1:0)-(K.KeyF||K.Minus||K.NumpadSubtract?1:0))*.6*dt,0,1);
  const wb=!!(K.ShiftLeft||K.ShiftRight||K.KeyB||bstHeld);if(p.boost===undefined)p.boost=1;p.wep=wb&&p.boost>0&&!p.bLock;
