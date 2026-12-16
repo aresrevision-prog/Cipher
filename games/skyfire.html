@@ -692,7 +692,7 @@ function think(p,dt){const A=p.ai,pos=p.obj.position;A.t-=dt;p.cool-=dt;if(p.ord
   if(A.ev>0){A.ev-=dt;dest.copy(pos).addScaledVector(A.evd,600);}
   else{fw.set(0,0,1).applyQuaternion(tg.obj.quaternion);rt.copy(pos).sub(tg.obj.position);if(dist<450&&fw.dot(rt)/dist>.85&&Math.random()<dt*(p.team?.9:.5)){A.ev=rand(1.4,2.8);A.evd.set(rand(-1,1),rand(-.3,.6),rand(-1,1)).normalize();}}
   if(dist<260&&A.ev<=0){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);if(fw.dot(lc.copy(tg.obj.position).sub(pos))>0)p.thr=.55;}}
- else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const off=formationOffset(p.slot);dest.copy(player.obj.position).addScaledVector(pfw,260-off.back).addScaledVector(prt,off.side).addScaledVector(UP,off.up);p.thr=player.thr;}
+ else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const off=formationOffset(p.order==='wall'&&p.orderT>0?p.wallSlot:p.slot);dest.copy(player.obj.position).addScaledVector(pfw,260-off.back).addScaledVector(prt,off.side).addScaledVector(UP,off.up);p.thr=player.thr;}
  else dest.set(TOWN.x,1600,TOWN.z);
  tv3.copy(pos).addScaledVector(p.vel,4);const gh=Math.max(0,heightAt(tv3.x,tv3.z),heightAt(pos.x,pos.z));
  if(tv3.y<gh+230||pos.y<gh+160){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);dest.copy(pos).addScaledVector(fw,300);dest.y=pos.y+900;A.ev=0;}
@@ -748,7 +748,7 @@ const showBest=()=>{$('best').textContent=best?`Best score: ${best.toLocaleStrin
 function show(id){for(const k of['menu','pause','over','brief'])$(k).hidden=k!==id;}
 
 /* ---------- missions ---------- */
-function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,8),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
+function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,12),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
  if($('formation').value==='line')return{side:sign*(58+row*24),back:0,up:0};
  if($('formation').value==='echelon')return{side:sign*(46+row*18),back:35+row*76,up:0};
  if($('formation').value==='diamond'){const a=[[-52,0],[52,0],[-96,88],[96,88],[-52,176],[52,176],[-145,264],[145,264]][i-1];return{side:slot<0?-Math.abs(a[0]):a[0],back:a[1],up:0};}
@@ -915,7 +915,7 @@ const ACS=[['spit','Spitfire Mk I','Fast and agile'],['hurri','Hurricane Mk I','
 function renderAC(){const el=$('acs');el.textContent='';const cur=PR.ac||'spit';for(const[k,n,d]of ACS){const b=document.createElement('button'),t=document.createElement('b'),sm=document.createElement('small'),lk=k==='spit5'&&PR.u<5;
  b.className='acb'+(cur===k&&!lk?' on':'');b.disabled=lk;t.textContent=n;sm.textContent=lk?'Unlocks after Harbour Raid':d;b.append(t,sm);b.onclick=()=>{PR.ac=k;try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}renderAC();};el.append(b);}}
 function setPlayerType(t){if(!DEF[t]||(t==='spit5'&&PR.u<5))t='spit';if(player.type===t)return;scene.remove(player.obj);player.type=t;player.d=DEF[t];player.obj=model(t);scene.add(player.obj);player.hp=player.maxhp=DEF[t].hp;player.rad=DEF[t].rad;player.canopy=player.obj.getObjectByName('canopy');}
-function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)&&(o!=='wall'||p.slot!==0));if(!w.length){banner('No wingmen left','',1.2);return;}for(const p of w){p.order=o==='free'?null:o;p.orderT=o==='form'?12:o==='wall'?99999:30;p.ai.t=0;}
+function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)&&(o!=='wall'||p.slot!==0));if(!w.length){banner('No wingmen left','',1.2);return;}for(let i=0;i<w.length;i++){const p=w[i];p.order=o==='free'?null:o;p.wallSlot=o==='wall'?i+1:0;p.orderT=o==='form'?12:o==='wall'?99999:30;p.ai.t=0;}
  radio('Red Leader',{atk:'Red Section, attack my target!',cov:'Red Section, cover me!',form:'Red Section, form up on me.',wall:'Red Section, form a wall ahead of me!',bomb:'Red Section, go for the bombers!',free:'Red Section, free hunt — pick your own targets.'}[o]);
  setTimeout(()=>{if(valid(w[0]))radio(w[0].call,pick(['Wilco.','Understood, Leader.','On my way.','Roger.']));},1100);}
 const RCMDS=[['atk','Attack my target'],['cov','Cover me'],['form','Form up on me'],['wall','Wall ahead of me · Q'],['bomb','Go for the bombers'],['free','Free hunt'],['stat','Status report'],['vec','Control: vector to bandits'],['reinf','Control: send reinforcements']];
