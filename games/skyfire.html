@@ -98,6 +98,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
 <label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
+<label>Formation <select id="formation"><option value="vic">Vic · classic</option><option value="line">Line abreast</option><option value="echelon">Echelon</option><option value="diamond">Diamond</option><option value="trail">Trail</option></select></label>
 <label>Graphics <select id="q"><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
 <label><input type="checkbox" id="inv"> Flight-sim pitch (W dives)</label>
 <label>Control sensitivity <input type="range" id="sens" min="0.35" max="1.2" step="0.05" value="0.65"></label>
@@ -211,13 +212,17 @@ function hDesert(x,z){const n=fbm(x*.0005+3,z*.0005,4),d=Math.abs(fbm(x*.0016,z*
  const coast=-4300+fbm(x*.0004,9,3)*1400;if(z<coast)h-=(coast-z)*.14;return h;}
 function hAlps(x,z){const dv=Math.abs(z-VZ(x)),r=1-Math.pow(Math.abs(fbm(x*.0005+1,z*.0005+2,5)-.5)*2,1.3),mount=r*1500+fbm(x*.002,z*.002,3)*140-60;
  const lake=x<-700&&x>-3800,cw=lake?460:110,floor=dv<cw?(lake?-30:-14):18+(dv-cw)*.03,k=clamp((dv-cw-150)/1400,0,1),sm=k*k*(3-2*k);return floor*(1-sm)+Math.max(floor,mount)*sm;}
+function hSicily(x,z){const base=hChannel(x,z),d=Math.hypot(x-TOWN.x,z-TOWN.z),volcano=1420*Math.exp(-Math.pow(d/1750,2))-115;return Math.max(base,volcano);}
+function hEastern(x,z){const base=hAlps(x,z)*.48+18,ridge=Math.exp(-Math.pow((z-(900+Math.sin(x*.00045)*650))/1250,2))*390,rolling=fbm(x*.00075+18,z*.00075-9,4)*115;return Math.max(-45,base+ridge+rolling);}
 let MAP='channel',HF=hChannel;function heightAt(x,z){return HF(x,z);}
 const TS=15000,TN=300;
 const tg=new THREE.PlaneGeometry(TS,TS,TN,TN);tg.rotateX(-Math.PI/2);
 function paintTerrain(){const tp=tg.attributes.position;for(let i=0;i<tp.count;i++)tp.setY(i,heightAt(tp.getX(i),tp.getZ(i)));tp.needsUpdate=true;tg.computeVertexNormals();tg.computeBoundingSphere();
  const tn=tg.attributes.normal,tc=tg.attributes.color?tg.attributes.color.array:new Float32Array(tp.count*3);
  for(let i=0;i<tp.count;i++){const x=tp.getX(i),y=tp.getY(i),z=tp.getZ(i),ny=tn.getY(i),v=vnoise(x*.013,z*.013);let r,g,b;
-  if(MAP==='desert'){if(y<2){r=.78;g=.72;b=.55;if(y<-3){r=.45;g=.48;b=.4;}}else if(ny<.8||y>200){r=.5+v*.06;g=.32+v*.05;b=.2+v*.04;}else{const w=vnoise(x*.004,z*.004);r=.66+v*.06-w*.07;g=.49+v*.05-w*.06;b=.29+v*.04-w*.05;}if(Math.abs(z-RZ(x))<14){r*=.8;g*=.78;b*=.75;}}
+  if(MAP==='sicily'){if(y<2){r=.12;g=.18;b=.2;if(y<-3){r=.08;g=.13;b=.16;}}else if(y>620||ny<.76){r=.28+v*.06;g=.25+v*.05;b=.23+v*.04;}else{r=.34+v*.08;g=.29+v*.06;b=.17+v*.04;}}
+  else if(MAP==='eastern'){if(y<2){r=.56;g=.63;b=.65;if(y<-3){r=.36;g=.43;b=.47;}}else if(y>260||ny<.76){r=.78+v*.05;g=.81+v*.05;b=.83+v*.05;}else{r=.32+v*.07;g=.39+v*.06;b=.28+v*.04;}}
+  else if(MAP==='desert'){if(y<2){r=.78;g=.72;b=.55;if(y<-3){r=.45;g=.48;b=.4;}}else if(ny<.8||y>200){r=.5+v*.06;g=.32+v*.05;b=.2+v*.04;}else{const w=vnoise(x*.004,z*.004);r=.66+v*.06-w*.07;g=.49+v*.05-w*.06;b=.29+v*.04-w*.05;}if(Math.abs(z-RZ(x))<14){r*=.8;g*=.78;b*=.75;}}
   else if(MAP==='alps'){if(y<3){r=.5;g=.5;b=.42;if(y<-3){r=.35;g=.4;b=.36;}}else if(y>900&&ny>.6){r=g=.94;b=.97;}else if(ny<.75||y>650){r=.45+v*.07;g=.44+v*.07;b=.42+v*.06;}
    else{r=.26+v*.1;g=.42+v*.1;b=.15+v*.04;if(y>300){const k=Math.min(1,(y-300)/350);r=r*(1-k)+.17*k;g=g*(1-k)+.28*k;b=b*(1-k)+.14*k;}}}
   else{if(y<2.5){r=.74;g=.68;b=.5;if(y<-3){r=.42;g=.45;b=.38;}}
@@ -463,7 +468,7 @@ function updRain(dt){if(!rain.visible)return;const v=player.vel,c=cam.position,s
 /* ---------- maps: channel, desert, alps ---------- */
 const KEEP=new Set([sky,water,terr,hemi,sunL,sunL.target,CL.mesh,SM.mesh,AD.mesh,stars,dbM,rain,...beams.map(b=>b.m)]);
 const homeG=new THREE.Group();for(const o of[...scene.children])if(!KEEP.has(o))homeG.add(o);scene.add(homeG);
-const MAPG={channel:homeG},MAPN={channel:'Channel islands',coast:'Normandy coast',desert:'North Africa',alps:'Alpine valley'},DS={},AL={};
+const MAPG={channel:homeG},MAPN={channel:'Channel islands',coast:'Normandy coast',desert:'North Africa',alps:'Alpine valley',sicily:'Sicilian volcano',eastern:'Eastern Front'},DS={},AL={};
 const eships=['Sperrbrecher 7','Frachter Elbe','Frachter Weser','Flakschiff 3'].map((n,k)=>{const m=shipModel();m.rotation.y=-Math.PI/2;m.position.set(2500+k*260,0,6600+(k%2)*80);
  const o=mkObj('eships',n,m.position,42,34,m,new V3(-5,0,0));o.enemy=true;o.sd=.2;o.rk=40;o.aa=k===0||k===3;o.p0=m.position.clone();o.v0=o.vel.clone();return o;});
 const avgO=k=>{const v=new V3();let n=0;for(const o of OBJ)if(o.kind===k&&!o.dead){v.add(o.pos);n++;}return n?v.multiplyScalar(1/n):(OBJ.find(o=>o.kind===k)||{pos:new V3()}).pos.clone();};
@@ -508,8 +513,14 @@ function buildMap(k){const g=new THREE.Group();scene.add(g);MAPG[k]=g;const gy=(
    const o=mkObj('yard','Rail shed '+(i+1),m.position,35,34,m);o.enemy=true;o.sd=.3;o.rk=50;o.aa=i===1;}
   for(let i=0;i<12;i++){const x=3450+i*24,z=VZ(x)+330;add(new THREE.BoxGeometry(3,3.2,10).translate(0,2.6,0),shM,x,gy(x,z),z,Math.PI/2);}
   trees(3200,0x1f3a1f,(x,y,z)=>y>45&&y<850&&Math.abs(z-VZ(x))>200,14);}
+ if(k==='sicily'){const rockM=new THREE.MeshStandardMaterial({color:0x34302b,roughness:1}),stoneM=new THREE.MeshStandardMaterial({color:0x9a8060,roughness:.9}),roofM=new THREE.MeshStandardMaterial({color:0x873f2e,roughness:.85});
+  const hx=TOWN.x+1900,hz=TOWN.z+900,hy=gy(hx,hz);add(new THREE.ConeGeometry(46,34,8),stoneM,hx,hy+17,hz);add(new THREE.BoxGeometry(54,18,40),stoneM,hx+95,gy(hx+95,hz)-1,hz+40,.2);add(new THREE.BoxGeometry(58,5,44),roofM,hx+95,gy(hx+95,hz)+20,hz+40,.2);
+  add(new THREE.ConeGeometry(520,880,12),rockM,TOWN.x,gy(TOWN.x,TOWN.z)+430,TOWN.z);trees(620,0x52603b,(x,y,z)=>y>35&&y<420&&Math.hypot(x-TOWN.x,z-TOWN.z)>2100&&vnoise(x*.003,z*.003)>.58,10);}
+ if(k==='eastern'){const snowM=new THREE.MeshStandardMaterial({color:0xd5d9d8,roughness:.95}),woodM=new THREE.MeshStandardMaterial({color:0x51483a,roughness:1});
+  const ax=TOWN.x+1450,az=TOWN.z-850,ay=gy(ax,az);add(new THREE.BoxGeometry(180,9,34),woodM,ax,ay+5,az,.08);for(let i=0;i<5;i++)add(new THREE.BoxGeometry(3,13,3),woodM,ax-70+i*35,ay+10,az+12);
+  add(new THREE.BoxGeometry(100,22,72),snowM,TOWN.x-1150,gy(TOWN.x-1150,TOWN.z+650)+11,TOWN.z+650,-.2);trees(1150,0x263b35,(x,y,z)=>y>25&&y<360&&Math.abs(z-TOWN.z)>350&&vnoise(x*.003,z*.003)>.48,15);}
  g.visible=false;}
-function setMap(k){if(k===MAP)return;MAP=k;HF=k==='desert'?hDesert:k==='alps'?hAlps:hChannel;paintTerrain();fillHM();if(!MAPG[k])buildMap(k);for(const n in MAPG)MAPG[n].visible=n===k;}
+function setMap(k){if(k===MAP)return;MAP=k;HF=k==='desert'?hDesert:k==='alps'?hAlps:k==='sicily'?hSicily:k==='eastern'?hEastern:hChannel;paintTerrain();fillHM();if(!MAPG[k])buildMap(k);for(const n in MAPG)MAPG[n].visible=n===k;}
 function strafe(x,z,d){for(const o of OBJ){if(!o.active||!o.enemy||o.dead||!o.sd||Math.hypot(x-o.pos.x,z-o.pos.z)>o.r)continue;o.hp-=d*o.sd;emit(AD,x,o.pos.y+3,z,0,6,0,.2,2.5,.6,1,.75,.4,1);if(o.hp<=0)objDown(o);}}
 function hitObjs(x,y,z){for(const o of OBJ){if(!o.active||!o.enemy||o.dead||Math.hypot(x-o.pos.x,z-o.pos.z)>o.r+20||Math.abs(y-o.pos.y)>90)continue;o.hp-=o.rk||30;if(o.hp<=0)objDown(o);}}
 
@@ -681,7 +692,7 @@ function think(p,dt){const A=p.ai,pos=p.obj.position;A.t-=dt;p.cool-=dt;if(p.ord
   if(A.ev>0){A.ev-=dt;dest.copy(pos).addScaledVector(A.evd,600);}
   else{fw.set(0,0,1).applyQuaternion(tg.obj.quaternion);rt.copy(pos).sub(tg.obj.position);if(dist<450&&fw.dot(rt)/dist>.85&&Math.random()<dt*(p.team?.9:.5)){A.ev=rand(1.4,2.8);A.evd.set(rand(-1,1),rand(-.3,.6),rand(-1,1)).normalize();}}
   if(dist<260&&A.ev<=0){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);if(fw.dot(lc.copy(tg.obj.position).sub(pos))>0)p.thr=.55;}}
- else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);dest.copy(player.obj.position).addScaledVector(pfw,260).addScaledVector(prt,p.slot*50);p.thr=player.thr;}
+ else if(p.team===0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const off=formationOffset(p.slot);dest.copy(player.obj.position).addScaledVector(pfw,260-off.back).addScaledVector(prt,off.side).addScaledVector(UP,off.up);p.thr=player.thr;}
  else dest.set(TOWN.x,1600,TOWN.z);
  tv3.copy(pos).addScaledVector(p.vel,4);const gh=Math.max(0,heightAt(tv3.x,tv3.z),heightAt(pos.x,pos.z));
  if(tv3.y<gh+230||pos.y<gh+160){fw.set(0,0,1).applyQuaternion(p.obj.quaternion);dest.copy(pos).addScaledVector(fw,300);dest.y=pos.y+900;A.ev=0;}
@@ -737,16 +748,21 @@ const showBest=()=>{$('best').textContent=best?`Best score: ${best.toLocaleStrin
 function show(id){for(const k of['menu','pause','over','brief'])$(k).hidden=k!==id;}
 
 /* ---------- missions ---------- */
+function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,8),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
+ if($('formation').value==='line')return{side:sign*(58+row*24),back:0,up:0};
+ if($('formation').value==='echelon')return{side:sign*(46+row*18),back:35+row*76,up:0};
+ if($('formation').value==='diamond'){const a=[[-52,0],[52,0],[-96,88],[96,88],[-52,176],[52,176],[-145,264],[145,264]][i-1];return{side:slot<0?-Math.abs(a[0]):a[0],back:a[1],up:0};}
+ if($('formation').value==='trail')return{side:slot<0?-10:10,back:i*78,up:0};
+ return{side:sign*(54+row*15),back:row*48,up:row*3};}
 function spawnWingmen(){const have=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)).map(p=>p.slot);
  const calls=['Two','Three','Four','Five','Six','Seven','Eight','Nine'];
  for(let i=0;i<wingCount;i++){const slot=i+1;if(have.includes(slot))continue;const w=newPlane('spit',0);w.slot=slot;w.call='Red '+calls[i];w.hp=w.maxhp=80;w.respawnsLeft=1;
-  const side=i%2===0?-1:1,row=Math.floor(i/2);
-  prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
-  w.obj.position.copy(player.obj.position).addScaledVector(prt,side*(42+row*18)).addScaledVector(pfw,-38-row*24);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
+  const off=formationOffset(slot);prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
+  w.obj.position.copy(player.obj.position).addScaledVector(prt,off.side).addScaledVector(pfw,-off.back).addScaledVector(UP,off.up);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);}}
 function processWingRespawns(){for(let i=wingRespawns.length-1;i>=0;i--){const q=wingRespawns[i];if(T<q.at)continue;if(state!=='play'||!valid(player)){q.at=T+1;continue;}
  const w=newPlane(q.type,0);w.slot=q.slot;w.call=q.call;w.hp=w.maxhp=80;w.respawnsLeft=0;w.inv=3;
  prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);
- const side=q.slot%2===0?1:-1,row=Math.floor((q.slot-1)/2);w.obj.position.copy(player.obj.position).addScaledVector(prt,side*(48+row*18)).addScaledVector(pfw,-65-row*24);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);
+ const off=formationOffset(q.slot);w.obj.position.copy(player.obj.position).addScaledVector(prt,off.side).addScaledVector(pfw,-off.back).addScaledVector(UP,off.up);w.obj.quaternion.copy(player.obj.quaternion);w.speed=player.speed;w.vel.copy(player.vel);
  radio(w.call,'Back in formation, Leader. One more life used.');banner(w.call+' respawned','Last life used',1.6);wingRespawns.splice(i,1);}}
 const alive=k=>OBJ.filter(o=>o.kind===k&&o.active&&!o.dead).length;
 const spawned=()=>!!mis&&phase>=mis.g.length,left=()=>planes.some(p=>p.team===1&&valid(p)),clear=()=>spawned()&&!left();
@@ -859,7 +875,29 @@ const MIS=[
  o:['Destroy all 6 infantry squads','Stop at least 6 of 8 panzers','Destroy all 4 fuel tanks'],r:'Red Leader, our troops are engaged below. Keep airborne and support them — stop every enemy wave before it breaks through.',
  g:[{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:5,near:1},{t:30,type:'he',n:3,goal:'depot',alt:900},{t:75,type:'bf',n:4,a:.7},{t:110,type:'he',n:3,goal:'depot',alt:1000,a:-.7},{t:150,type:'bf',n:4,a:-1}],
  goals:()=>[[`Infantry positions cleared ${6-alive('infantry')}/6`,alive('infantry')===0],[`Panzers stopped ${8-alive('column')}/8 (need 6)`,alive('column')<=2],[`Fuel tanks destroyed ${4-alive('depot')}/4`,alive('depot')===0]],
- check:()=>alive('infantry')===0&&alive('column')<=2&&alive('depot')===0?'win':'',bonus:()=>alive('column')===0,bt:'Destroy every panzer and keep all objectives clear'}];
+ check:()=>alive('infantry')===0&&alive('column')<=2&&alive('depot')===0?'win':'',bonus:()=>alive('column')===0,bt:'Destroy every panzer and keep all objectives clear'},
+{t:'Sicily Patrol',k:'Defend the volcanic coast',map:'sicily',env:'dusk',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-2400,1450,TOWN.z-2600),new V3(TOWN.x,1450,TOWN.z+1200)],tl:360,
+ b:'A German fighter sweep has crossed the sea and is using the volcanic ridges to hide its approach. Keep your section together, use the high ground carefully and clear the skies above the Sicilian coast.',
+ o:['Destroy every enemy fighter','Finish before the second patrol arrives'],r:'Sicily Control to Red Leader: bandits crossing the coast. The volcano is your landmark — intercept!',
+ g:[{t:0,type:'bf',n:4,near:1},{t:38,type:'bf',n:3,a:.9},{t:82,type:'ace',n:1,a:-.5},{t:82,type:'bf',n:2,a:-.5}],
+ goals:()=>[['Enemy fighters destroyed ('+(mk.bf+mk.ace)+'/'+(tot('bf')+tot('ace'))+')',clear()]],check:()=>clear()?'win':'',bonus:()=>mt<260,bt:'Finish inside 4 minutes 20 seconds'},
+{t:'Snowbound Scramble',k:'Eastern Front · intercept the raiders',map:'eastern',env:'storm',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-2700,1600,TOWN.z-2200),new V3(TOWN.x+500,1600,TOWN.z+1500)],tl:420,
+ b:'A snow squall is rolling across the front as enemy fighters probe our forward airfields. Stay above the ridgelines, watch your speed in the cold air and break up both waves.',
+ o:['Destroy both enemy fighter waves','Keep your aircraft intact'],r:'Forward Control: two enemy sections over the snow line. Red Leader, climb and intercept!',
+ g:[{t:0,type:'bf',n:4,near:1},{t:48,type:'bf',n:4,a:1.2},{t:100,type:'bf',n:3,a:-.8}],
+ goals:()=>[['Enemy fighters destroyed ('+mk.bf+'/'+tot('bf')+')',clear()]],check:()=>clear()?'win':'',bonus:()=>deaths===0,bt:'Complete without losing an aircraft'},
+{tr:1,t:'Sicilian Hammer',k:'Offensive · break the enemy air screen',map:'sicily',env:'storm',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-3200,1750,TOWN.z-2500),new V3(TOWN.x,1500,TOWN.z+900)],tl:420,
+ b:'Our strike aircraft are crossing the coast behind you. Clear the enemy fighter screen and keep the route open until the last wave is destroyed.',
+ o:['Destroy all enemy fighters','Protect your strike route'],r:'Strike Command: Red Section, clear the Sicilian corridor. Keep the bandits off our bombers!',
+ g:[{t:0,team:0,type:'blen',n:2,goal:'town',alt:1150,call:'Strike'},{t:0,type:'bf',n:4,near:1},{t:42,type:'bf',n:4,a:.7},{t:95,type:'ace',n:1,a:-.7},{t:95,type:'bf',n:2,a:-.7}],
+ goals:()=>[['Enemy fighters destroyed ('+(mk.bf+mk.ace)+'/'+(tot('bf')+tot('ace'))+')',clear()],['Strike aircraft surviving '+allyB(),clear()&&allyB()>0]],
+ check:()=>clear()&&allyB()>0?'win':'',bonus:()=>allyB()===2,bt:'Bring both strike aircraft home'},
+{tr:1,t:'Whiteout Escort',k:'Offensive · escort through the snow',map:'eastern',env:'dusk',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-3500,1650,TOWN.z-2600),new V3(TOWN.x,1450,TOWN.z+1000)],tl:480,
+ b:'A flight of Blenheims must cross the frozen valley to reach the forward depot. Escort them through the fighter patrols and keep the valley route clear.',
+ o:['Keep at least 2 Blenheims flying','Destroy every enemy fighter'],r:'Control: Blenheims are forming up. Red Leader, shepherd them through the valley — enemy fighters are airborne.',
+ g:[{t:0,team:0,type:'blen',n:3,goal:'town',alt:1050,call:'Blenheim'},{t:0,type:'bf',n:4,near:1},{t:55,type:'bf',n:4,a:-.9},{t:110,type:'bf',n:3,a:.8}],
+ goals:()=>[['Blenheims flying '+allyB()+'/3',clear()&&allyB()>=2],['Enemy fighters destroyed ('+mk.bf+'/'+tot('bf')+')',clear()]],
+ check:()=>allyB()<2?'The Blenheim flight was lost.':clear()?'win':'',bonus:()=>allyB()===3,bt:'Bring all three Blenheims home'}];
 const DAYSUN=SUN.clone(),MOON=new V3(.35,.42,.84).normalize();
 const DUSK=new V3(-.2,.08,.98).normalize();
 const ENV={day:{fog:0xcfc0a6,fd:FOGD,top:0x2a5694,sc:0xfff1d6,warm:1,sun:DAYSUN,lc:0xffdcb0,li:2.1,hc:0xc4d4ec,hg:0x5a4a34,hi:.45,cl:[1,1,1],sm:[1,1,1],nl:1,ex:.85},
@@ -978,7 +1016,8 @@ function applyQ(){const q=Qv=+$('q').value;R.setPixelRatio(q===2?Math.min(device
  if(R.shadowMap.enabled!==sh){R.shadowMap.enabled=sh;sunL.castShadow=sh;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});}
  CL.g.instanceCount=Math.floor(CL.total*(q===0?.55:1)*(MAP==='desert'?.3:1));trees.count=q===0?Math.floor(trees.total*.5):trees.total;resize();}
 $('q').onchange=()=>{applyQ();try{localStorage.setItem('skyfire-q',$('q').value);}catch(e){}};
-try{const s=localStorage.getItem('skyfire-q');if(s)$('q').value=s;if(localStorage.getItem('skyfire-inv')==='1')$('inv').checked=true;}catch(e){}
+try{const s=localStorage.getItem('skyfire-q');if(s)$('q').value=s;if(localStorage.getItem('skyfire-inv')==='1')$('inv').checked=true;const f=localStorage.getItem('skyfire-formation');if(f&&['vic','line','echelon','diamond','trail'].includes(f))$('formation').value=f;}catch(e){}
+$('formation').onchange=()=>{try{localStorage.setItem('skyfire-formation',$('formation').value);}catch(e){}};
 ['sens','assist'].forEach(k=>{try{const v=localStorage.getItem('skyfire-'+k);if(v!==null){if(k==='assist')$(k).checked=v==='1';else $(k).value=v;}}catch(e){}$(k).onchange=()=>{try{localStorage.setItem('skyfire-'+k,k==='assist'?($(k).checked?'1':'0'):$(k).value);}catch(e){}};});
 $('inv').onchange=()=>{try{localStorage.setItem('skyfire-inv',$('inv').checked?'1':'0');}catch(e){}};
 
