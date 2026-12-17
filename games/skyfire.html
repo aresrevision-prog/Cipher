@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skyfire 1940</title>
-<meta name="claude:search" content="A 3D WWII aerial combat game played in the browser. Fly a Spitfire with your wingmen across the Channel, North Africa, the Alps, Sicily and the Eastern Front. Dogfight enemy fighters, intercept bombers, escort strike aircraft and defend ground targets across twenty-eight missions. Includes a first-person cockpit, stall and spin physics, selectable aircraft and wing formations, radio commands, rockets, bombs, dynamic music, storms, dusk raids, tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
+<meta name="claude:search" content="A 3D WWII aerial combat game played in the browser. Fly a Spitfire with your wingmen across the Channel, North Africa, the Alps, Sicily and the Eastern Front. Dogfight enemy fighters, intercept bombers, escort strike aircraft and defend ground targets across thirty-two missions. Includes a first-person cockpit, stall and spin physics, selectable aircraft and wing formations, radio commands, rockets, bombs, dynamic music, storms, dusk raids, tracers, smoke trails, clouds, shadows, radar and a lead-computing gunsight.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +94,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="ov" id="menu"><div class="card">
 <div class="kick">Fighter Command · summer 1940</div>
 <h1>Skyfire</h1>
-<p class="sub">Twenty-eight missions over the Channel, the desert, the Alps, Sicily and the Eastern Front — defend our ground or go on the offensive. Break up fighter sweeps, escort strike aircraft, cover the convoy and hunt enemy aces.</p>
+<p class="sub">Thirty-two missions over the Channel, the desert, the Alps, Sicily and the Eastern Front — defend our ground or go on the offensive. Break up fighter sweeps, escort strike aircraft, cover the convoy and hunt enemy aces.</p>
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
 <label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
@@ -105,6 +105,8 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <label><input type="checkbox" id="assist" checked> Flight assist (levels wings, helps aim)</label>
 <label>Soundtrack <select id="mus"><option value="auto">Dynamic — follows the fight</option><option value="march">Scramble march</option><option value="fight">Dogfight</option><option value="night">Night raid</option><option value="theme">Squadron theme</option><option value="custom">My own music…</option><option value="off">Off</option></select></label>
 <label>Music <input type="range" id="mvol" min="0" max="1" step="0.05" value="0.5"></label>
+<label>Aircraft name <input type="text" id="planeName" maxlength="16" placeholder="e.g. Lucky Seven" autocomplete="off" style="width:100%;background:#0a0f1c;border:1px solid #2a3550;color:#e8edff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:14px"></label>
+<label>Livery <span id="liveryRow" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:4px"></span></label>
 <label><input type="checkbox" id="voice" checked> Radio voices</label>
 <button class="btn ghost sm" id="mpick">Choose music file</button><input type="file" id="mfile" accept="audio/*" hidden><span class="note" id="mname"></span>
 </div>
@@ -357,6 +359,31 @@ DEF.spit5=Object.assign({},DEF.spit,{name:'Spitfire Mk V',cam:['#3f4a2c','#5f523
 DEF.he.bomber=true;DEF.blen=Object.assign({},DEF.he,{name:'Blenheim',mark:'raf',cam:['#4c5433','#6b5838'],split:0,hp:150});
 for(const k in DEF)TPL[k]=template(k);
 function model(type){const o=TPL[type].clone();o.userData.props=[];o.traverse(c=>{if(c.name==='prop')o.userData.props.push(c);});return o;}
+/* ---- player livery (clones only the player's airframe materials) ---- */
+function applyLivery(obj,hex){try{const col=new THREE.Color(hex);obj.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(mt===glass||mt===dark||mt===propDisc||mt===MK.raf||mt===MK.lw)return;const c=mt.clone();c.color=col.clone();if(mt.map)c.map=mt.map;m.material=c;});}catch(e){}}
+function liveryPlayer(){if(PR&&PR.livery&&player&&player.obj)applyLivery(player.obj,PR.livery);}
+/* ---- refuel / rearm pad (defensive missions) ---- */
+let refuelPad=null,refuelMsgT=0,rkAcc=0;
+function buildRefuelPad(){if(refuelPad)return refuelPad;const g=new THREE.Group();
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(620,6,150),new THREE.MeshStandardMaterial({color:0x20242a,roughness:.9,metalness:.1}));slab.position.y=3;slab.receiveShadow=true;g.add(slab);
+ const stripeMat=new THREE.MeshStandardMaterial({color:0xdfe6ef,emissive:0xbfe9ff,emissiveIntensity:.3,roughness:.6});
+ for(let i=-2;i<=2;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(70,1,10),stripeMat);st.position.set(i*110,6.6,0);g.add(st);}
+ const markMat=new THREE.MeshBasicMaterial({color:0x54e08a});
+ for(const s of[-1,1])for(let i=0;i<6;i++){const L=new THREE.Mesh(new THREE.SphereGeometry(5,8,8),markMat);L.position.set(-300+i*120,9,s*78);g.add(L);}
+ const beacon=new THREE.Mesh(new THREE.CylinderGeometry(4,7,34,8),new THREE.MeshStandardMaterial({color:0x101828,emissive:0x54e08a,emissiveIntensity:.8}));beacon.position.set(-320,20,-82);g.add(beacon);
+ refuelPad=g;scene.add(g);return g;}
+function placeRefuel(){const show=!!mis&&!mis.tr;if(!show){if(refuelPad)refuelPad.visible=false;return;}
+ buildRefuelPad();const c=mis.c(),px=c.x-1500,pz=c.z-1700,gy=Math.max(0,heightAt(px,pz));
+ refuelPad.position.set(px,gy,pz);refuelPad.visible=true;refuelMsgT=0;}
+function refuelTick(dt){if(!refuelPad||!refuelPad.visible||!mis||mis.tr||state!=='play'||!valid(player))return;
+ const px=refuelPad.position.x,pz=refuelPad.position.z,gy=refuelPad.position.y;
+ const horiz=Math.hypot(player.obj.position.x-px,player.obj.position.z-pz),agl=player.obj.position.y-gy;
+ refuelMsgT-=dt;
+ if(horiz<520&&agl<95&&agl>-5){player.hp=Math.min(player.maxhp,player.hp+16*dt);
+  rkAcc+=dt;if(rkAcc>=1.4&&player.rk<(player.rkMax||6)){player.rk++;rkAcc=0;}
+  for(let i=0;i<2;i++)emit(SM,px+rand(-200,200),gy+6,pz+rand(-60,60),0,rand(4,9),0,2,4,16,.7,.78,.7,.4,.5,-.2);
+  if(refuelMsgT<=0){banner('Refuelling & rearming','Stay low over the home strip',1.1);refuelMsgT=1.1;}}
+ else rkAcc=0;}
 
 /* ---------- town, airfield, trees ---------- */
 const TOWN=new V3(350,0,300);TOWN.y=heightAt(TOWN.x,TOWN.z);
@@ -936,7 +963,31 @@ const MIS=[
  o:['Breach the dam','Destroy at least 2 of 3 rail sheds'],r:'Into the valley one last time, Red Section. Dam first, then the yard. Stay low.',
  g:[{t:0,team:0,type:'blen',n:4,goal:'dam',alt:650,call:'Blenheim'},{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:4,near:1},{t:45,type:'bf',n:3,a:.6}],
  goals:()=>[['Breach the dam',AL.dam.dead],[`Rail sheds destroyed ${3-alive('yard')}/3 (need 2)`,alive('yard')<=1]],
- check:()=>AL.dam.dead&&alive('yard')<=1?'win':'',bonus:()=>alive('yard')===0,bt:'Destroy all three sheds'}];
+ check:()=>AL.dam.dead&&alive('yard')<=1?'win':'',bonus:()=>alive('yard')===0,bt:'Destroy all three sheds'},
+{t:'Coast Watch',k:'Coast \u00b7 dusk interception',map:'coast',env:'dusk',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-2500,1500,TOWN.z-2600),new V3(TOWN.x,1500,TOWN.z+1200)],tl:420,
+ b:'A dusk raid is sweeping the coast for the harbour town, bombers behind a fighter screen. Break up the bombers and keep the town above half.',
+ o:['Destroy 6 He 111 bombers','Keep the town above 50%'],r:'Coastal Command: raid inbound at last light. Red Leader, up and at them!',
+ g:[{t:0,type:'bf',n:3,near:1},{t:0,type:'he',n:3,goal:'town'},{t:55,type:'he',n:3,goal:'town',a:1},{t:55,type:'bf',n:2,a:1}],
+ goals:()=>[[`Destroy the bombers (${mk.he}/6)`,clear()],[`Keep the town above 50% (${Math.round(townO.hp)}%)`,townO.hp>50&&clear()]],
+ check:()=>townO.hp<=50?'The coast town was flattened.':clear()?'win':'',bonus:()=>townO.hp>=85,bt:'Town above 85%'},
+{t:'Highland Guard',k:'Alps \u00b7 hold the valley town',map:'alps',env:'storm',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-2500,1550,TOWN.z-2500),new V3(TOWN.x,1550,TOWN.z+1200)],tl:420,
+ b:'Raiders are coming over the peaks in bad weather to hit the valley town. Use the home strip to top up, and keep the town above half strength.',
+ o:['Destroy 6 bombers','Keep the town above 50%'],r:'Sector Control: bandits over the ridge, Red Leader. Weather is foul \u2014 intercept!',
+ g:[{t:0,type:'bf',n:3,near:1},{t:0,type:'he',n:3,goal:'town'},{t:58,type:'he',n:3,goal:'town',a:-1},{t:58,type:'bf',n:2,a:-1}],
+ goals:()=>[[`Destroy the bombers (${mk.he}/6)`,clear()],[`Keep the town above 50% (${Math.round(townO.hp)}%)`,townO.hp>50&&clear()]],
+ check:()=>townO.hp<=50?'The valley town was lost.':clear()?'win':'',bonus:()=>townO.hp>=80,bt:'Town above 80%'},
+{tr:1,t:'Coastal Hammer',k:'Offensive \u00b7 smash the beach landing',map:'coast',env:'storm',obj:['infantry','eships'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-1800,1800,TOWN.z-3000),new V3(TOWN.x+500,1700,TOWN.z+1800)],tl:420,
+ b:'Enemy troops are landing on the coast under the storm. Stay airborne and hammer the beach positions and landing ships before they dig in. Do not land.',
+ o:['Destroy all 7 beach squads','Sink at least 3 of 4 landing ships'],r:'Coastal Command: Red Section, break up the landing \u2014 hit the beach and the ships!',
+ g:[{t:0,type:'bf',n:4,near:1},{t:18,type:'he',n:3,goal:'eships',alt:900},{t:45,type:'bf',n:4,a:-.8},{t:85,type:'he',n:2,goal:'eships',alt:850}],
+ goals:()=>[[`Beach squads destroyed ${7-alive('infantry')}/7`,alive('infantry')===0],[`Landing ships sunk ${4-alive('eships')}/4 (need 3)`,alive('eships')<=1]],
+ check:()=>alive('infantry')===0&&alive('eships')<=1?'win':'',bonus:()=>alive('eships')===0,bt:'Sink all four ships'},
+{tr:1,t:'Night Yard Raid',k:'Offensive \u00b7 night strike on the rail yard',map:'alps',night:true,obj:['bridge','yard'],c:()=>AL.br.pos,sp:()=>[new V3(6200,900,VZ(6200)),new V3(0,900,VZ(0))],tl:440,
+ b:'Under cover of night, drop the river bridge and burn the rail sheds beside it. Fly the Blenheims in low and keep the night fighters off them.',
+ o:['Destroy the bridge','Destroy at least 2 of 3 rail sheds'],r:'Night strike, Red Leader. Bridge first, then the yard \u2014 stay low in the dark.',
+ g:[{t:0,team:0,type:'blen',n:3,goal:'bridge',alt:800,call:'Blenheim'},{t:0,team:0,type:'hurri',n:2,call:'Blue',slot:4},{t:0,type:'bf',n:4,near:1},{t:50,type:'bf',n:3,a:-.6}],
+ goals:()=>[['Destroy the bridge',AL.br.dead],[`Rail sheds destroyed ${3-alive('yard')}/3 (need 2)`,alive('yard')<=1]],
+ check:()=>AL.br.dead&&alive('yard')<=1?'win':'',bonus:()=>alive('yard')===0,bt:'Destroy all three sheds'}];
 const DAYSUN=SUN.clone(),MOON=new V3(.35,.42,.84).normalize();
 const DUSK=new V3(-.2,.08,.98).normalize();
 const ENV={day:{fog:0xcfc0a6,fd:FOGD,top:0x2a5694,sc:0xfff1d6,warm:1,sun:DAYSUN,lc:0xffdcb0,li:2.1,hc:0xc4d4ec,hg:0x5a4a34,hi:.45,cl:[1,1,1],sm:[1,1,1],nl:1,ex:.85},
@@ -952,7 +1003,7 @@ function setEnv(m){ENVM=m;const e=ENV[m],n=m==='night';NIGHT=n;FOG.set(e.fog);sc
 const ACS=[['spit','Spitfire Mk I','Fast and agile'],['hurri','Hurricane Mk I','Tough and steady · 8 guns'],['spit5','Spitfire Mk V','Faster · harder-hitting guns']];
 function renderAC(){const el=$('acs');el.textContent='';const cur=PR.ac||'spit';for(const[k,n,d]of ACS){const b=document.createElement('button'),t=document.createElement('b'),sm=document.createElement('small'),lk=k==='spit5'&&PR.u<5;
  b.className='acb'+(cur===k&&!lk?' on':'');b.disabled=lk;t.textContent=n;sm.textContent=lk?'Unlocks after Harbour Raid':d;b.append(t,sm);b.onclick=()=>{PR.ac=k;try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}renderAC();};el.append(b);}}
-function setPlayerType(t){if(!DEF[t]||(t==='spit5'&&PR.u<5))t='spit';if(player.type===t)return;scene.remove(player.obj);player.type=t;player.d=DEF[t];player.obj=model(t);scene.add(player.obj);player.hp=player.maxhp=DEF[t].hp;player.rad=DEF[t].rad;player.canopy=player.obj.getObjectByName('canopy');}
+function setPlayerType(t){if(!DEF[t]||(t==='spit5'&&PR.u<5))t='spit';if(player.type===t)return;scene.remove(player.obj);player.type=t;player.d=DEF[t];player.obj=model(t);scene.add(player.obj);player.hp=player.maxhp=DEF[t].hp;player.rad=DEF[t].rad;player.canopy=player.obj.getObjectByName('canopy');liveryPlayer();}
 function order(o){const w=planes.filter(p=>p.team===0&&!p.isPlayer&&valid(p)&&(o!=='wall'||p.slot!==0));if(!w.length){if(o==='wall')wallMode=false;banner('No wingmen left','',1.2);return;}wallMode=o==='wall';for(let i=0;i<w.length;i++){const p=w[i];p.order=o==='free'?null:o;p.wallSlot=0;p.orderT=o==='form'?12:o==='wall'?99999:30;p.ai.t=0;}if(wallMode)refreshWallSlots();
  radio('Red Leader',{atk:'Red Section, attack my target!',cov:'Red Section, cover me!',form:'Red Section, form up on me.',wall:'Red Section, form a wall ahead of me!',bomb:'Red Section, go for the bombers!',free:'Red Section, free hunt — pick your own targets.'}[o]);
  setTimeout(()=>{if(valid(w[0]))radio(w[0].call,pick(['Wilco.','Understood, Leader.','On my way.','Roger.']));},1100);}
@@ -1023,21 +1074,21 @@ function renderMenu(){const ml=$('ml');ml.textContent='';for(const tr of[0,1]){c
 function brief(i){const m=MIS[i];$('bk').textContent=`${m.tr?'Offensive':'Defence'} ${tix(i)+1} of ${tcount(m.tr||0)} · ${MAPN[m.map||'channel']} · ${m.k}${m.env==='storm'?' · storm':m.env==='dusk'?' · dusk':''}`;renderAC();$('bt').textContent=m.t;$('bs').textContent=m.b;const ul=$('bo');ul.textContent='';
  for(const t of m.o){const li=document.createElement('li');li.textContent=t;ul.append(li);}const li=document.createElement('li');li.className='sx';li.textContent=`Stars: complete it · lose no aircraft · ${m.bt}`;ul.append(li);
  state='brief';show('brief');$('go').onclick=()=>startMission(i);}
-function resetPlayer(){const p=player,c=mis?mis.c():TOWN;p.rk=(p.d.rockets||6)+(mis&&mis.tr?4:0);p.bombs=6;p.bombT=-9;p.boost=1;p.bLock=false;p.wep=false;p.alive=true;p.down=false;p.hp=p.maxhp;p.heat=0;p.jam=false;p.inv=3;p.speed=165;p.thr=.8;p.pr=p.rr=p.yr=0;
+function resetPlayer(){const p=player,c=mis?mis.c():TOWN;p.rk=(p.d.rockets||6)+(mis&&mis.tr?4:0);p.rkMax=p.rk;p.bombs=6;p.bombT=-9;p.boost=1;p.bLock=false;p.wep=false;p.alive=true;p.down=false;p.hp=p.maxhp;p.heat=0;p.jam=false;p.inv=3;p.speed=165;p.thr=.8;p.pr=p.rr=p.yr=0;
  if(mis&&mis.sp){const[a,b]=mis.sp();p.obj.position.copy(a);p.obj.lookAt(b.x,a.y,b.z);}else{p.obj.position.set(c.x-200,1250,c.z-1700);p.obj.lookAt(c.x-200,1250,c.z+5000);}p.vel.set(0,0,p.speed).applyQuaternion(p.obj.quaternion);if(!p.obj.parent)scene.add(p.obj);snapCam();}
 function clearAll(){wingRespawns.length=0;RK.forEach(r=>{r.on=false;r.m.visible=false;});for(const c of chutes)scene.remove(c.g);chutes.length=0;for(const p of planes)if(p!==player)scene.remove(p.obj);planes=[player];for(const b of BUL)b.on=false;bombs.length=0;fires.length=0;DB.length=0;for(const p of parts)pool.push(p);parts.length=0;}
 function setObjs(kinds){OBJ.forEach(o=>{o.hp=100;o.dead=false;o.t=0;o.active=kinds.includes(o.kind);if(o.mesh){o.mesh.visible=true;o.mesh.rotation.z=0;o.mesh.traverse(c=>{c.visible=true;if(c.userData.p0){c.position.copy(c.userData.p0);c.rotation.set(0,0,0);}});if(o.p0){o.pos.copy(o.p0);if(o.v0)o.vel.copy(o.v0);}else o.mesh.position.y=o.y0;if(o.active)scene.add(o.mesh);else scene.remove(o.mesh);}});
  ships.forEach((o,k)=>o.mesh.position.set(-3000-k*240,0,3300+(k%2)*70));}
-function startMission(i){MI=i;mis=MIS[i];sfx.init();clearAll();setMap(mis.map||'channel');setObjs(mis.obj);
+function startMission(i){MI=i;mis=MIS[i];sfx.init();clearAll();setMap(mis.map||'channel');setObjs(mis.obj);placeRefuel();
  reinfUsed=false;vecT=0;vecTgt=null;warnB=6;combatT=0;$('rmenu').hidden=true;setPlayerType(PR.ac||'spit');setEnv(mis.env||(mis.night?'night':'day'));setDefences();mk={bf:0,he:0,ace:0,esc:0,bl:0};score=0;kills=0;deaths=0;lives=3;mt=0;phase=0;endT=-1;lock=null;deathT=0;vig=0;warned=false;$('radio').textContent='';
- resetPlayer();wingCount=clamp(+$('wingCount').value||0,0,8);spawnWingmen();state='play';show(null);applyQ();if(document.activeElement)document.activeElement.blur();radio('Control',mis.r);banner(mis.t,mis.k,2.8);}
+ resetPlayer();wingCount=clamp(+$('wingCount').value||0,0,8);spawnWingmen();state='play';show(null);applyQ();if(document.activeElement)document.activeElement.blur();radio('Control',mis.r);banner((PR.planeName?PR.planeName+' — ':'')+mis.t,mis.k,2.8);}
 function endMission(win,why){if(endT>=0)return;endWin=win;endWhy=why;endT=2.8;banner(win?'Mission accomplished':'Mission failed',win?'Returning to base':why,3);radio('Control',win?'Good work, Red Section. Come on home.':'Abort, Red Section. Return to base.');}
 function missionUpdate(dt){if(endT>=0){endT-=dt;if(endT<0)results();return;}mt+=dt;
  while(phase<mis.g.length&&mt>=mis.g[phase].t){spawnGroup(mis.g[phase]);phase++;}
  const r=mis.check();if(r==='win')endMission(true,'');else if(r)endMission(false,r);else if(mis.tl&&mt>mis.tl)endMission(false,'Time ran out.');
  vecT-=dt;warnB-=dt;if(warnB<=0&&valid(player)){pfw.set(0,0,1).applyQuaternion(player.obj.quaternion);for(const p of planes)if(p.team===1&&valid(p)&&p.target===player){tv.copy(p.obj.position).sub(player.obj.position);const d=tv.length();
   if(d<500&&pfw.dot(tv)/d<-.6){prt.set(-1,0,0).applyQuaternion(player.obj.quaternion);const w=planes.find(q=>q.team===0&&!q.isPlayer&&valid(q));radio(w?w.call:'Control',`Bandit on your tail, Leader — break ${prt.dot(tv)>0?'right':'left'}!`);warnB=14;break;}}}
- defences(dt);const c=mis.c();for(const p of planes)if(p.type==='he'&&valid(p)&&Math.random()<dt*(NIGHT?2.4:1.5)&&Math.hypot(p.obj.position.x-c.x,p.obj.position.z-c.z)<3800){
+ defences(dt);refuelTick(dt);const c=mis.c();for(const p of planes)if(p.type==='he'&&valid(p)&&Math.random()<dt*(NIGHT?2.4:1.5)&&Math.hypot(p.obj.position.x-c.x,p.obj.position.z-c.z)<3800){
   tv.set(rand(-1,1),rand(-.6,.6),rand(-1,1)).normalize().multiplyScalar(rand(40,200)).add(p.obj.position);flak(tv.x,tv.y,tv.z);if(tv.distanceTo(p.obj.position)<60)damage(p,6,null);}}
 function results(){state='over';musStinger(endWin);const st=endWin?1+(deaths===0?1:0)+(mis.bonus()?1:0):0;
  const nxt=MIS.findIndex((m,k)=>k>MI&&(m.tr||0)===(mis.tr||0));if(endWin){PR.s[MI]=Math.max(PR.s[MI]||0,st);const j=tix(MI)+1,mx=tcount(mis.tr||0)-1;if(mis.tr)PR.u2=Math.max(PR.u2||0,Math.min(mx,j));else PR.u=Math.max(PR.u,Math.min(mx,j));try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}}
@@ -1058,6 +1109,11 @@ function applyQ(){const q=Qv=+$('q').value;R.setPixelRatio(q===2?Math.min(device
 $('q').onchange=()=>{applyQ();try{localStorage.setItem('skyfire-q',$('q').value);}catch(e){}};
 try{const s=localStorage.getItem('skyfire-q');if(s)$('q').value=s;if(localStorage.getItem('skyfire-inv')==='1')$('inv').checked=true;const f=localStorage.getItem('skyfire-formation');if(f&&['vic','line','echelon','diamond','trail','wall'].includes(f))$('formation').value=f;}catch(e){}
 $('formation').onchange=()=>{try{localStorage.setItem('skyfire-formation',$('formation').value);}catch(e){}};
+/* plane name + livery */
+(function(){const LIV=['#53532f','#3f4a2c','#2e4a6b','#5b5b5b','#7a1d16','#6b4a7a','#c9a21a','#2f6b55'];const pn=$('planeName'),lr=$('liveryRow');
+ if(pn){pn.value=PR.planeName||'';pn.oninput=()=>{PR.planeName=pn.value.slice(0,16);try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}};}
+ function paint(){if(!lr)return;lr.innerHTML='';LIV.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.cssText='width:28px;height:28px;border-radius:50%;cursor:pointer;background:'+c+';border:2px solid '+((PR.livery||'')===c?'#fff':'transparent');b.onclick=()=>{PR.livery=c;try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}paint();if(player&&player.obj)applyLivery(player.obj,c);};lr.append(b);});const none=document.createElement('button');none.type='button';none.textContent='Default';none.style.cssText='border-radius:14px;cursor:pointer;background:#0a0f1c;border:1px solid '+(PR.livery?'#2a3550':'#fff')+';color:#e8edff;font-size:12px;padding:0 10px;font-family:inherit';none.onclick=()=>{delete PR.livery;try{localStorage.setItem('skyfire-prog',JSON.stringify(PR));}catch(e){}paint();if(player&&player.type)setPlayerType(player.type==='spit'?'hurri':'spit'),setPlayerType(PR.ac||'spit');};lr.append(none);}
+ paint();}());
 ['sens','assist'].forEach(k=>{try{const v=localStorage.getItem('skyfire-'+k);if(v!==null){if(k==='assist')$(k).checked=v==='1';else $(k).value=v;}}catch(e){}$(k).onchange=()=>{try{localStorage.setItem('skyfire-'+k,k==='assist'?($(k).checked?'1':'0'):$(k).value);}catch(e){}};});
 $('inv').onchange=()=>{try{localStorage.setItem('skyfire-inv',$('inv').checked?'1':'0');}catch(e){}};
 
@@ -1182,7 +1238,7 @@ function drawHUD(){hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,W,H);
 /* ---------- main loop ---------- */
 function resize(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();dpr=Math.min(devicePixelRatio||1,2);hud.width=W*dpr;hud.height=H*dpr;if(comp){comp.setPixelRatio(R.getPixelRatio());comp.setSize(W,H);}}
 addEventListener('resize',resize);
-player=newPlane('spit',0,true);player.call='Red Leader';player.canopy=player.obj.getObjectByName('canopy');player.obj.position.set(TOWN.x-150,950,TOWN.z-900);player.obj.lookAt(TOWN.x+400,950,TOWN.z+2000);
+player=newPlane('spit',0,true);player.call='Red Leader';player.canopy=player.obj.getObjectByName('canopy');liveryPlayer();player.obj.position.set(TOWN.x-150,950,TOWN.z-900);player.obj.lookAt(TOWN.x+400,950,TOWN.z+2000);
 applyQ();
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='pause')dt=0;if(slowT>0){slowT-=dt;dt*=.35;}T+=dt;waterU.time.value+=dt;
