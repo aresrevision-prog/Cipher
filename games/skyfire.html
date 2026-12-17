@@ -892,14 +892,14 @@ const MIS=[
 {tr:1,t:'Sicilian Hammer',k:'Offensive · break the enemy air screen',map:'sicily',env:'storm',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-3200,1750,TOWN.z-2500),new V3(TOWN.x,1500,TOWN.z+900)],tl:420,
  b:'Our strike aircraft are crossing the coast behind you. Clear the enemy fighter screen and keep the route open until the last wave is destroyed.',
  o:['Destroy all enemy fighters','Protect your strike route'],r:'Strike Command: Red Section, clear the Sicilian corridor. Keep the bandits off our bombers!',
- g:[{t:0,team:0,type:'blen',n:2,goal:'town',alt:1150,call:'Strike'},{t:0,type:'bf',n:4,near:1},{t:42,type:'bf',n:4,a:.7},{t:95,type:'ace',n:1,a:-.7},{t:95,type:'bf',n:2,a:-.7}],
- goals:()=>[['Enemy fighters destroyed ('+(mk.bf+mk.ace)+'/'+(tot('bf')+tot('ace'))+')',clear()],['Strike aircraft surviving '+allyB(),clear()&&allyB()>0]],
- check:()=>clear()&&allyB()>0?'win':'',bonus:()=>allyB()===2,bt:'Bring both strike aircraft home'},
+ g:[{t:0,team:0,type:'blen',n:2,goal:'town',alt:1150,call:'Strike'},{t:0,type:'bf',n:3,near:1},{t:42,type:'bf',n:3,a:.7},{t:95,type:'ace',n:1,a:-.7},{t:95,type:'bf',n:2,a:-.7}],
+ goals:()=>[['Enemy fighters destroyed ('+(mk.bf+mk.ace)+'/'+(tot('bf')+tot('ace'))+')',clear()],['Strike aircraft safe '+allyB()+'/2',allyB()>0]],
+ check:()=>allyB()===0?'Both strike aircraft were lost.':clear()?'win':'',bonus:()=>allyB()===2,bt:'Bring both strike aircraft home'},
 {tr:1,t:'Whiteout Escort',k:'Offensive · escort through the snow',map:'eastern',env:'dusk',obj:['town'],c:()=>TOWN,sp:()=>[new V3(TOWN.x-3500,1650,TOWN.z-2600),new V3(TOWN.x,1450,TOWN.z+1000)],tl:480,
  b:'A flight of Blenheims must cross the frozen valley to reach the forward depot. Escort them through the fighter patrols and keep the valley route clear.',
  o:['Keep at least 2 Blenheims flying','Destroy every enemy fighter'],r:'Control: Blenheims are forming up. Red Leader, shepherd them through the valley — enemy fighters are airborne.',
  g:[{t:0,team:0,type:'blen',n:3,goal:'town',alt:1050,call:'Blenheim'},{t:0,type:'bf',n:4,near:1},{t:55,type:'bf',n:4,a:-.9},{t:110,type:'bf',n:3,a:.8}],
- goals:()=>[['Blenheims flying '+allyB()+'/3',clear()&&allyB()>=2],['Enemy fighters destroyed ('+mk.bf+'/'+tot('bf')+')',clear()]],
+ goals:()=>[['Blenheims safe '+allyB()+'/3',allyB()>=2],['Enemy fighters destroyed ('+mk.bf+'/'+tot('bf')+')',clear()]],
  check:()=>allyB()<2?'The Blenheim flight was lost.':clear()?'win':'',bonus:()=>allyB()===3,bt:'Bring all three Blenheims home'}];
 const DAYSUN=SUN.clone(),MOON=new V3(.35,.42,.84).normalize();
 const DUSK=new V3(-.2,.08,.98).normalize();
@@ -950,7 +950,7 @@ if(mis.night)for(const b of beams){let best=null,bd=3200;for(const p of planes)i
   if(best&&bd<2900){tv2.copy(best.obj.position).sub(b.m.position).normalize();if(tv2.dot(b.d)>.997)emit(AD,best.obj.position.x,best.obj.position.y,best.obj.position.z,best.vel.x,best.vel.y,best.vel.z,.06,45,45,.75,.8,.9,.35);}}
  for(const g of AAG){g.t-=dt;if(g.t>0)continue;let best=null,bd=2200;for(const p of planes)if(p.team===1&&valid(p)){const d=p.obj.position.distanceTo(g.p);if(d<bd){bd=d;best=p;}}
   if(!best){g.t=.5;continue;}g.t=Math.random()<.12?rand(1,2.5):.09;AAo.obj.position.copy(g.p);const lt=bd/880;aim.copy(best.obj.position).addScaledVector(best.vel,lt).sub(g.p).normalize();shoot(AAo,0,0,0,aim,.025,2);}}
-const scl=g=>g.team!==0&&g.type==='bf'?Math.round(g.n*1.3):g.n,tot=t=>mis.g.filter(g=>g.type===t&&g.team!==0).reduce((a,g)=>a+scl(g),0),allyB=()=>planes.filter(p=>p.team===0&&p.d.bomber&&valid(p)).length;
+const scl=g=>g.team!==0&&g.type==='bf'?Math.round(g.n*1.3):g.n,tot=t=>mis.g.filter(g=>g.type===t&&g.team!==0).reduce((a,g)=>a+scl(g),0),allyB=()=>Math.max(0,(mis&&mis.t==='Sicilian Hammer'?2:mis&&mis.t==='Whiteout Escort'?3:0)-(mk.bl||0));
 const NUM=['One','Two','Three','Four','Five','Six','Seven','Eight'];
 function spawnGroup(g){const c=mis.c(),n=scl(g),bm=!!DEF[g.type].bomber;
  if(g.team===0){const P=player.obj;pfw.set(0,0,1).applyQuaternion(P.quaternion);prt.set(-1,0,0).applyQuaternion(P.quaternion);
