@@ -292,6 +292,18 @@ Suggested solution: ${e.workaround}`),new Error(n)}static isWebSocketSupported()
   "use strict";
   const $ = (id) => document.getElementById(id);
   function showFatalError(msg) { $("errorText").textContent = msg; $("errorOverlay").style.display = "flex"; }
+  if (location.hash === "#netcheck") { // connection self-test: two clients meet in a throwaway room. Needs no 3D.
+    const U = "wss://lakjmdyzuqrwcncxybcw.supabase.co/realtime/v1", K = ["sb_publishable__m0zTZ3-ThJVk0pktI65Ag_yDFPPD5s", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxha2ptZHl6dXFyd2NuY3h5YmN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxMzQzOTIsImV4cCI6MjEwMjcxMDM5Mn0.W4v4zo3sqheEubv4t-SOYgmD0LSqhDMVo1pv0QiC9Bo"], out = [], say = (m) => { out.push(m); showFatalError(out.join("  |  ")); $("errorOverlay").firstElementChild.textContent = "Connection check"; };
+    const room = "gilla-check-" + Math.random().toString(36).slice(2, 8), run = (key, n) => {
+      const t0 = Date.now(), A = new window.GillaRT(U, { params: { apikey: key }, vsn: "1.0.0" }), B = new window.GillaRT(U, { params: { apikey: key }, vsn: "1.0.0" }), mk = (c, id) => c.channel(room + n, { config: { broadcast: { self: false }, presence: { key: id, enabled: true } } }), a = mk(A, "a"), b = mk(B, "b"); let up = 0, got = 0;
+      b.on("broadcast", { event: "g" }, (m) => { got++; if (got === 1) say("key " + n + " message received " + JSON.stringify(m.payload)); if (got === 30) say("key " + n + " all 30 messages received"); });
+      b.on("presence", { event: "sync" }, () => { const k = Object.keys(b.presenceState()); if (k.length === 2) say("key " + n + " sees both players"); });
+      a.on("presence", { event: "sync" }, () => {});
+      const go = (id, c) => (s) => { say("key " + n + " player " + id + " " + s + " " + (Date.now() - t0) + "ms"); if (s === "SUBSCRIBED") { c.track({ t: 1 }); if (++up === 2) setTimeout(() => { for (let i = 0; i < 30; i++) setTimeout(() => a.send({ type: "broadcast", event: "g", payload: { i } }), i * 110); }, 600); } };
+      a.subscribe(go("A", a)); b.subscribe(go("B", b)); setTimeout(() => { A.disconnect(); B.disconnect(); say("key " + n + " done " + got + "/30"); }, 9000);
+    };
+    K.forEach((k, i) => run(k, i + 1)); return;
+  }
   const store = {
     get(k, d) { try { const v = JSON.parse(localStorage.getItem("gilla_" + k)); return v === null ? d : v; } catch (_) { return d; } },
     set(k, v) { try { localStorage.setItem("gilla_" + k, JSON.stringify(v)); } catch (_) {} }
