@@ -103,9 +103,16 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 <div id="statList" style="margin-top:6px"></div>
 <button class="btn wide" id="toWorld">▸ Enter the realm</button>
 <button class="btn ghost wide" id="toTree">✦ Skill tree</button>
+<button class="btn ghost wide" id="toRoster">🏆 Champions</button>
 <button class="btn ghost wide" id="resetBtn" style="margin-top:14px;font-size:13px;padding:8px">Start over (delete champion)</button>
 </div></div>
 
+<div class="scr" id="roster"><div class="card">
+<div class="flex"><h1 style="font-size:26px">Champions</h1><div class="sp"></div><span class="pill" id="rosterCount">—</span></div>
+<p class="sub">Everyone evolving their champion in the realm.</p>
+<div id="rosterList" style="max-height:52vh;overflow:auto"></div>
+<button class="btn wide" id="rosterBack">◂ Back</button>
+</div></div>
 <div class="scr" id="tree"><div class="card">
 <div class="flex"><h1 style="font-size:28px">Skill Tree</h1><div class="sp"></div><span class="pill">Points: <b class="pts" id="tSP">0</b></span></div>
 <p class="sub">Spend points to learn abilities and upgrades. Active skills fill your 4 ability slots.</p>
@@ -125,6 +132,7 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 <div id="abils"></div>
 </div>
 
+<script src="/config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -164,9 +172,18 @@ const SKILLS={
 };
 const RENOWN=['Wanderer','Fighter','Veteran','Slayer','Warlord','Champion','Legend','Myth'];
 
+const PARAMS=new URLSearchParams(location.search);
+const NET={me:PARAMS.get('me')||null,nm:(PARAMS.get('nm')||'').slice(0,16),up:0,roster:[]};
+const CFG=(typeof window!=='undefined'&&window.CIPHER_CONFIG&&window.CIPHER_CONFIG.url)?window.CIPHER_CONFIG:null;
+const SAVEKEY=NET.me?('arena-save-'+NET.me):'arena-save';
 let S=null;
-function load(){try{const v=JSON.parse(localStorage.getItem('arena-save'));if(v&&v.name)S=v;}catch(e){}}
-function save(){try{localStorage.setItem('arena-save',JSON.stringify(S));}catch(e){}}
+function load(){try{let v=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(!v)v=JSON.parse(localStorage.getItem('arena-save')||'null');if(v&&v.name)S=v;}catch(e){}}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(S));}catch(e){}syncUp();}
+function sbH(){const k=CFG.anonKey;return{apikey:k,Authorization:'Bearer '+k,'Content-Type':'application/json'};}
+function syncUp(force){if(!CFG||!NET.me||!S)return;const now=Date.now();if(!force&&now-NET.up<4000)return;NET.up=now;
+ const body=[{path:'arena/'+NET.me,coll:'arena',t:now,data:{num:NET.me,name:(NET.nm||S.name),arch:S.arch,col:S.col,shape:S.shape,level:S.level,kills:S.kills||0,sp:S.sp,renown:renownName()}}];
+ try{fetch(CFG.url+'/rest/v1/docs?on_conflict=path',{method:'POST',headers:Object.assign(sbH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(body)}).catch(function(){});}catch(e){}}
+async function loadRoster(){if(!CFG)return[];try{const r=await fetch(CFG.url+'/rest/v1/docs?coll=eq.arena&select=data&limit=200',{headers:sbH()});const j=await r.json();NET.roster=(j||[]).map(x=>x.data).filter(d=>d&&d.name);return NET.roster;}catch(e){return[];}}
 load();
 function champStats(){const a=ARCH[S.arch],sm=SHAPE_MOD[S.shape]||{};
  let hp=a.hp,pow=a.pow,spd=a.spd,as=a.as,crit=a.crit,regen=a.regen;
@@ -316,6 +333,7 @@ function openCamp(){syncScore();
 function renownRank(){return Math.min(6,Math.floor((S.kills||0)/12));}
 $('toWorld').onclick=()=>{if(game){game.paused=false;show('_hud');}else enterWorld();};
 $('toTree').onclick=()=>openTree();
+$('toRoster').onclick=()=>openRoster();
 $('resetBtn').onclick=()=>{if(confirm('Delete this champion and start over?')){localStorage.removeItem('arena-save');S=null;cSel={arch:'warrior',col:COLORS[0],shape:'hex'};attachPreview($('pcv'));buildCreator();setPreview(cSel.col,cSel.shape,{lv:1,rank:1});$('cname').value='';show('creator');}};
 function openTree(){$('tSP').textContent=S.sp;const g=$('treeGrid');g.innerHTML='';
  for(const k in SKILLS){const s=SKILLS[k],cur=S.skills[k]||0,isP=s.tag==='passive',maxed=isP?cur>=s.max:cur>=1,own=cur>0;
@@ -335,6 +353,14 @@ function openTree(){$('tSP').textContent=S.sp;const g=$('treeGrid');g.innerHTML=
   sr.append(pick);}
  if(game)game.paused=true;show('tree');}
 $('treeBack').onclick=()=>{if(game){game.paused=false;show('_hud');}else openCamp();};
+$('rosterBack').onclick=()=>openCamp();
+function openRoster(){const L=$('rosterList');L.innerHTML='<div class="sub">Loading\u2026</div>';if(game)game.paused=true;show('roster');
+ loadRoster().then(list=>{list=(list||[]).slice();if(NET.me&&S&&!list.some(d=>d.num===NET.me))list.push({num:NET.me,name:(NET.nm||S.name),col:S.col,shape:S.shape,level:S.level,kills:S.kills||0,renown:renownName()});
+  list.sort((a,b)=>(b.level||0)-(a.level||0)||(b.kills||0)-(a.kills||0));$('rosterCount').textContent=list.length+' champion'+(list.length===1?'':'s');
+  L.innerHTML='';if(!list.length){L.innerHTML='<div class="sub">No champions yet \u2014 be the first to rise!</div>';return;}
+  list.forEach((d,i)=>{const mine=d.num===NET.me,row=document.createElement('div');row.className='stat';row.style.alignItems='center';
+   row.innerHTML='<span style="display:flex;align-items:center;gap:9px"><span style="width:18px;color:var(--mut)">'+(i+1)+'</span><span style="width:16px;height:16px;border-radius:50%;background:'+(d.col||'#6ad0ff')+';box-shadow:0 0 8px '+(d.col||'#6ad0ff')+'"></span><b style="color:'+(mine?'var(--gold)':'var(--ink)')+'">'+(d.name||'Champion')+(mine?' (you)':'')+'</b></span><span style="text-align:right;font-size:12px;color:var(--mut)">Lv '+(d.level||1)+' \u00b7 '+(d.renown||'Wanderer')+'<br>'+(d.kills||0)+' foes</span>';
+   L.append(row);});});}
 function toast(t){const m=$('toast');m.textContent=t;m.style.opacity='1';clearTimeout(m._t);m._t=setTimeout(()=>m.style.opacity='0',1400);}
 function showCenter(t,dur){const c=$('center');c.textContent=t;c.style.opacity='1';clearTimeout(c._t);c._t=setTimeout(()=>c.style.opacity='0',(dur||1.2)*1000);}
 
@@ -347,6 +373,11 @@ function spawnEnemy(x,z,tier,boss){const kinds=['warrior','mage','rogue','guard'
  e.name=(boss?'★ '+a.nm+' Warden':a.nm);e.home={x,z};e.homeR=boss?4:rand(14,26);e.state='idle';e.wanderT=rand(0,3);e.aiT=rand(2,5);e.dead=false;e.respawnT=0;
  e.model=buildChampion(a.col,e.shape,{lv:1,rank:boss?5:(tier>=3?2:0)});scene.add(e.model);
  return e;}
+function spawnRival(d){const a=ARCH[d.arch]||ARCH.warrior,lvl=d.level||1,tier=Math.min(5,2+Math.floor(lvl/4)),mult=1+lvl*.08;
+ const est={hp:Math.round((a.hp+lvl*8)*mult),pow:(a.pow+lvl*1.2)*mult,spd:a.spd*.95,as:a.as,crit:a.crit,regen:.3,rng:a.rng,ranged:a.ranged};
+ const ang=rand(0,TAU),dd=rand(45,WR-18),e=fighter(false,est,Math.cos(ang)*dd,Math.sin(ang)*dd);
+ e.col=d.col||a.col;e.shape=d.shape||'hex';e.rival=true;e.tier=tier;e.name=(d.name||'Rival')+' \u2726';e.home={x:e.x,z:e.z};e.homeR=rand(16,28);e.state='idle';e.wanderT=rand(0,3);e.aiT=rand(2,5);e.dead=false;e.respawnT=0;
+ e.model=buildChampion(e.col,e.shape,{lv:lvl,rank:Math.min(5,Math.floor((d.kills||0)/12)),orbs:[1,1]});scene.add(e.model);game.foes.push(e);}
 function enterWorld(){
  const pst=champStats();
  const p=Object.assign(fighter(true,pst,0,20),{col:S.col,shape:S.shape,lv:S.level,rankN:renownRank()});
@@ -357,6 +388,7 @@ function enterWorld(){
  for(let i=0;i<26;i++){const a=rand(0,TAU),d=rand(26,WR-14);const tier=Math.min(4,Math.floor(d/WR*4)+1);foes.push(spawnEnemy(Math.cos(a)*d,Math.sin(a)*d,tier,false));}
  game={p,foes,proj:[],rings:[],t:0,paused:false,dead:false,deadT:0,target:null,camYaw:0,saveT:0};
  camPos.set(p.x,30,p.z+30);buildAbilBar();$('pName').textContent=S.name;
+ if(CFG)loadRoster().then(list=>{if(!game)return;list.filter(d=>d.num!==NET.me).sort((a,b)=>(b.level||0)-(a.level||0)).slice(0,6).forEach(spawnRival);});
  showCenter('Explore the realm',1.6);show('_hud');lastTs=performance.now();
 }
 function buildAbilBar(){const ab=$('abils');ab.innerHTML='';
@@ -400,8 +432,8 @@ function hurt(e,dmg,src){if(e.inv>0||e.dead)return;const crit=Math.random()<((sr
  dmgText(e.x,e.z,Math.round(d)+(crit?'!':''),crit?'#ffcf4a':(e.isPlayer?'#ff8a94':'#fff'));spark(e.x,e.z,e.col,crit);
  if(e.hp<=0){e.hp=0;if(e.isPlayer)onDeath();else killFoe(e,src);}}
 function killFoe(e,src){e.dead=true;e.respawnT=e.boss?20:rand(9,16);spark(e.x,e.z,e.col,true);spark(e.x,e.z,e.col,true);if(e.model)e.model.visible=false;
- S.kills=(S.kills||0)+1;const xp=14+e.tier*10+(e.boss?60:0),sp=e.boss?2:(Math.random()<.34?1:0);
- S.xp+=xp;let got=[];got.push('+'+xp+' XP');if(sp){S.sp+=sp;got.push('+'+sp+'✦');}
+ S.kills=(S.kills||0)+1;const xp=14+e.tier*10+(e.boss?60:0)+(e.rival?24:0),sp=(e.boss||e.rival)?2:(Math.random()<.34?1:0);
+ S.xp+=xp;let got=[];if(e.rival)got.push('Defeated '+(e.name||'rival'));got.push('+'+xp+' XP');if(sp){S.sp+=sp;got.push('+'+sp+'✦');}
  let need=xpNeed(S.level);while(S.xp>=need){S.xp-=need;S.level++;S.sp++;need=xpNeed(S.level);got.push('Level '+S.level+'!');upgradePlayerModel();}
  toast(got.join('  '));syncScore();save();}
 function upgradePlayerModel(){if(!game||!game.p)return;const p=game.p;if(p.model&&p.model.parent)p.model.parent.remove(p.model);
