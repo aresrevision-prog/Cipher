@@ -1,0 +1,234 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sumo Stars</title>
+<meta name="claude:search" content="Sumo Stars: a 2D top-down arena knock-off game for the browser. Bump and dash rival stars off a shrinking glowing ring. Local 2-player on one keyboard (WASD vs Arrows) or solo versus AI on three difficulties, best-of rounds, dash with cooldown, particle juice and screen shake. Keyboard and touch controls, score feeds the Cipher leaderboard. Self-hosted single HTML file, works on filtered networks.">
+<style>
+:root{--bg:#070a12;--ink:#eaf0ff;--mut:#8a97b8;--p1:#4ad6ff;--p2:#ff6b8a;--gold:#ffcf4a;--line:#20283e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:'DM Sans',system-ui,-apple-system,sans-serif;user-select:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;z-index:5}
+.scr.on{display:flex}
+.card{width:min(460px,94vw);background:linear-gradient(180deg,#0e1424,#131b30);border:1px solid var(--line);border-radius:18px;padding:24px;text-align:center;box-shadow:0 24px 70px #000a}
+h1{margin:0 0 4px;font-size:clamp(34px,9vw,60px);font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,var(--p1),var(--gold),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.btn{display:block;width:100%;border:none;border-radius:13px;padding:13px;margin:8px 0 0;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;background:linear-gradient(90deg,var(--p1),#3aa0d8);color:#021018;transition:.12s}
+.btn:hover{filter:brightness(1.08)}
+.btn.alt{background:linear-gradient(90deg,var(--p2),#d8415f);color:#1a0007}
+.btn.ghost{background:#0a0f1c;color:var(--ink);border:1px solid var(--line)}
+.lab{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:16px 0 6px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:#0a0f1c;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px;font-weight:700;font-family:inherit;cursor:pointer}
+.seg button.on{border-color:var(--gold);background:#1a1707;color:var(--gold)}
+.foot{color:var(--mut);font-size:12px;margin-top:16px;line-height:1.5}
+kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:12px}
+#hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) 16px 0;z-index:4;pointer-events:none}
+#hud.on{display:flex}
+.pscore{font-weight:900;font-size:clamp(22px,6vw,34px);text-shadow:0 2px 10px #000}
+.pscore small{display:block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.8}
+.p1c{color:var(--p1)}.p2c{color:var(--p2)}
+#big{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:clamp(30px,10vw,72px);font-weight:900;z-index:4;pointer-events:none;text-shadow:0 3px 24px #000;opacity:0;transition:opacity .2s}
+#quit{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;display:none;pointer-events:auto}
+#quit.on{display:block}
+.dashbtn{position:fixed;bottom:22px;right:22px;width:84px;height:84px;border-radius:50%;background:#4ad6ff22;border:2px solid var(--p1);color:var(--p1);font-weight:900;font-size:15px;z-index:6;display:none}
+.dashbtn.on{display:block}
+</style></head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div class="pscore p1c" id="s1"><small id="n1">You</small>0</div><div class="pscore p2c" id="s2" style="text-align:right"><small id="n2">AI</small>0</div></div>
+<div id="big"></div>
+<button class="btn ghost" id="quit" style="width:auto;padding:7px 14px;font-size:13px">Quit</button>
+<button class="dashbtn" id="dashBtn">DASH</button>
+
+<div class="scr on" id="menu"><div class="card">
+<h1>Sumo Stars</h1>
+<p class="sub">Bump your rival off the ring. Last star standing wins the round.</p>
+<div class="lab">Mode</div>
+<div class="seg" id="modeSeg"><button data-m="ai" class="on">Solo vs AI</button><button data-m="2p">2 Players</button></div>
+<div id="aiWrap"><div class="lab">Difficulty</div>
+<div class="seg" id="diffSeg"><button data-d="0">Easy</button><button data-d="1" class="on">Medium</button><button data-d="2">Hard</button></div></div>
+<div class="lab">First to</div>
+<div class="seg" id="winSeg"><button data-w="3" class="on">3</button><button data-w="5">5</button><button data-w="7">7</button></div>
+<button class="btn" id="play">Play ▸</button>
+<div class="foot" id="ctrls"></div>
+</div></div>
+
+<div class="scr" id="over"><div class="card">
+<h1 id="ovTitle" style="font-size:40px">Winner</h1>
+<p class="sub" id="ovSub">—</p>
+<button class="btn" id="again">Rematch</button>
+<button class="btn ghost" id="toMenu">Menu</button>
+</div></div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+window.score=0;
+
+const CFG={mode:'ai',diff:1,win:3};
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+
+// menu wiring
+$('modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;CFG.mode=b.dataset.m;seg('modeSeg',b);$('aiWrap').style.display=CFG.mode==='ai'?'':'none';ctrlText();};
+$('diffSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;CFG.diff=+b.dataset.d;seg('diffSeg',b);};
+$('winSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;CFG.win=+b.dataset.w;seg('winSeg',b);};
+function seg(id,b){$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));}
+function ctrlText(){$('ctrls').innerHTML=CFG.mode==='2p'
+  ?'P1 <kbd>W A S D</kbd> + <kbd>Shift</kbd> dash · P2 <kbd>↑ ↓ ← →</kbd> + <kbd>Enter</kbd> dash'
+  :'Move <kbd>W A S D</kbd>/arrows or drag · <kbd>Space</kbd> or the button to dash';}
+ctrlText();
+$('play').onclick=start;$('again').onclick=start;$('toMenu').onclick=()=>{game=null;show('menu');};
+$('quit').onclick=()=>{game=null;show('menu');};
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const ing=id==='_game';$('hud').classList.toggle('on',ing);$('quit').classList.toggle('on',ing);$('dashBtn').classList.toggle('on',ing&&CFG.mode==='ai');if(!ing)document.querySelectorAll('.scr').forEach(s=>{if(s.id==='_game')return;});}
+
+// ---- game ----
+let game=null,lastTs=0;
+function mkP(isP1,isAI){return{x:0,y:0,vx:0,vy:0,r:26,face:0,dashCd:0,dashT:0,alive:true,score:0,isP1,isAI,col:isP1?'#4ad6ff':'#ff6b8a',trail:[]};}
+function start(){
+ const p1=mkP(true,false),p2=mkP(false,CFG.mode==='ai');
+ game={p1,p2,arena:{cx:W/2,cy:H/2,R:Math.min(W,H)*0.42,R0:Math.min(W,H)*0.42},parts:[],state:'count',t:0,countT:1.6,shake:0,round:1,msg:''};
+ $('n1').textContent='P1';$('n2').textContent=CFG.mode==='ai'?'AI':'P2';
+ resetRound();show('_game');lastTs=performance.now();big('ROUND '+game.round,1);
+}
+function resetRound(){const a=game.arena;a.cx=W/2;a.cy=H/2;a.R=a.R0=Math.min(W,H)*0.42;
+ game.p1.x=a.cx-a.R*0.45;game.p1.y=a.cy;game.p2.x=a.cx+a.R*0.45;game.p2.y=a.cy;
+ for(const p of[game.p1,game.p2]){p.vx=p.vy=0;p.alive=true;p.dashCd=0;p.dashT=0;p.trail=[];}
+ game.state='count';game.countT=1.4;}
+function big(t,secs){const e=$('big');e.textContent=t;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity='0',(secs||1)*1000);}
+
+// input
+let drag=null;
+cv.addEventListener('touchstart',e=>{const t=e.touches[0];drag={ox:t.clientX,oy:t.clientY,x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
+cv.addEventListener('touchmove',e=>{if(drag){const t=e.touches[0];drag.x=t.clientX;drag.y=t.clientY;}e.preventDefault();},{passive:false});
+cv.addEventListener('touchend',()=>{drag=null;});cv.addEventListener('touchcancel',()=>{drag=null;});
+cv.addEventListener('mousedown',e=>{drag={ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};});
+addEventListener('mousemove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY;}});
+addEventListener('mouseup',()=>{drag=null;});
+$('dashBtn').onclick=()=>{if(game&&game.p1.alive)doDash(game.p1);};
+
+function inputDir(p){let ix=0,iy=0;
+ if(p.isP1){if(keys['KeyW'])iy-=1;if(keys['KeyS'])iy+=1;if(keys['KeyA'])ix-=1;if(keys['KeyD'])ix+=1;
+   if(CFG.mode==='ai'){if(keys['ArrowUp'])iy-=1;if(keys['ArrowDown'])iy+=1;if(keys['ArrowLeft'])ix-=1;if(keys['ArrowRight'])ix+=1;}
+   if(drag){const dx=drag.x-drag.ox,dy=drag.y-drag.oy,m=Math.hypot(dx,dy);if(m>10){ix=dx/m;iy=dy/m;}}}
+ else{if(keys['ArrowUp'])iy-=1;if(keys['ArrowDown'])iy+=1;if(keys['ArrowLeft'])ix-=1;if(keys['ArrowRight'])ix+=1;}
+ const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;}return[ix,iy];}
+function wantDash(p){if(p.isP1){return keys['Space']||keys['ShiftLeft']||keys['ShiftRight'];}return keys['Enter']||keys['NumpadEnter']||keys['Slash'];}
+function doDash(p){if(p.dashCd>0||!p.alive)return;p.dashT=0.18;p.dashCd=1.1;const a=game.arena;
+ let dx=Math.cos(p.face),dy=Math.sin(p.face);p.vx+=dx*620;p.vy+=dy*620;spark(p.x,p.y,p.col,6);}
+
+function aiControl(p,dt){const o=game.p1,a=game.arena;const toO=Math.atan2(o.y-p.y,o.x-p.x);
+ const edge=Math.hypot(p.x-a.cx,p.y-a.cy)/a.R;
+ let ix,iy;
+ if(edge>0.72){const toC=Math.atan2(a.cy-p.y,a.cx-p.x);ix=Math.cos(toC);iy=Math.sin(toC);} // retreat from edge
+ else{ix=Math.cos(toO);iy=Math.sin(toO);
+   if(CFG.diff>=1){const oEdge=Math.hypot(o.x-a.cx,o.y-a.cy)/a.R;if(oEdge>0.6){/*push harder toward opponent (toward edge)*/}}
+ }
+ // jitter on easy
+ if(CFG.diff===0){ix+=rand(-.5,.5);iy+=rand(-.5,.5);}
+ const m=Math.hypot(ix,iy)||1;p._ai=[ix/m,iy/m];
+ // dash decision
+ const d=Math.hypot(o.x-p.x,o.y-p.y);
+ const aim=Math.abs(((toO-p.face+Math.PI*3)%TAU)-Math.PI);
+ const oEdge=Math.hypot(o.x-a.cx,o.y-a.cy)/a.R;
+ const thr=[0.0028,0.006,0.013][CFG.diff];
+ if(p.dashCd<=0&&d<p.r*5&&aim<0.5&&edge<0.66&&(oEdge>0.4||CFG.diff===2)&&Math.random()<thr*60*dt+thr){doDash(p);}
+}
+
+function step(dt){const a=game.arena;game.t+=dt;if(game.shake>0)game.shake-=dt*2;
+ if(game.state==='count'){game.countT-=dt;if(game.countT<=0){game.state='play';big('FIGHT!',0.7);}return;}
+ if(game.state!=='play')return;
+ a.R=Math.max(a.R0*0.52,a.R-dt*(a.R0*0.018)); // ring slowly shrinks
+ for(const p of[game.p1,game.p2]){if(!p.alive)continue;
+   let ix,iy;
+   if(p.isAI){aiControl(p,dt);[ix,iy]=p._ai;}else{[ix,iy]=inputDir(p);}
+   const acc=2300;p.vx+=ix*acc*dt;p.vy+=iy*acc*dt;
+   if((ix||iy))p.face=Math.atan2(iy,ix);
+   if(wantDash(p))doDash(p);
+   if(p.dashT>0)p.dashT-=dt;if(p.dashCd>0)p.dashCd-=dt;
+   const fr=p.dashT>0?0.995:0.90;p.vx*=Math.pow(fr,dt*60);p.vy*=Math.pow(fr,dt*60);
+   const sp=Math.hypot(p.vx,p.vy),max=p.dashT>0?820:430;if(sp>max){p.vx=p.vx/sp*max;p.vy=p.vy/sp*max;}
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   p.trail.push([p.x,p.y]);if(p.trail.length>10)p.trail.shift();
+ }
+ // collision
+ const A=game.p1,B=game.p2;if(A.alive&&B.alive){const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,min=A.r+B.r;
+  if(d<min){const nx=dx/d,ny=dy/d,ov=(min-d);A.x-=nx*ov/2;A.y-=ny*ov/2;B.x+=nx*ov/2;B.y+=ny*ov/2;
+   const rvx=B.vx-A.vx,rvy=B.vy-A.vy,rel=rvx*nx+rvy*ny;
+   const boostA=A.dashT>0?2.4:1,boostB=B.dashT>0?2.4:1,imp=(1+0.7);
+   A.vx-=nx*(-rel)*0.5*boostB;A.vy-=ny*(-rel)*0.5*boostB;
+   B.vx+=nx*(-rel)*0.5*boostA;B.vy+=ny*(-rel)*0.5*boostA;
+   // extra shove from dashers
+   if(A.dashT>0){B.vx+=nx*320;B.vy+=ny*320;}if(B.dashT>0){A.vx-=nx*320;A.vy-=ny*320;}
+   game.shake=Math.min(1,0.3+Math.abs(rel)/600);spark((A.x+B.x)/2,(A.y+B.y)/2,'#fff',10);
+  }}
+ // fall off
+ for(const p of[game.p1,game.p2]){if(!p.alive)continue;const dd=Math.hypot(p.x-a.cx,p.y-a.cy);if(dd>a.R+p.r*0.2){p.alive=false;spark(p.x,p.y,p.col,24);game.shake=0.8;}}
+ // particles
+ for(const pt of game.parts){pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vx*=0.92;pt.vy*=0.92;}
+ game.parts=game.parts.filter(pt=>pt.t<pt.life);
+ // round over?
+ if(!A.alive||!B.alive){
+   let w=null;if(!A.alive&&!B.alive)w=null;else if(!B.alive)w=A;else w=B;
+   if(w){w.score++;}
+   const done=A.score>=CFG.win||B.score>=CFG.win;
+   $('s1').lastChild.textContent=A.score;$('s2').lastChild.textContent=B.score;
+   if(done){endMatch();}
+   else{game.state='between';game.betT=1.3;big(w?((w.isP1?'P1':(CFG.mode==='ai'?'AI':'P2'))+' scores!'):'Draw!',1.1);}
+ }
+ $('s1').lastChild.textContent=A.score;$('s2').lastChild.textContent=B.score;
+}
+function spark(x,y,col,n){for(let i=0;i<n;i++){const a=rand(0,TAU),s=rand(40,320);game.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rand(.3,.7),col,r:rand(2,5)});}}
+function endMatch(){const A=game.p1,B=game.p2;const p1win=A.score>B.score;
+ window.score=Math.max(window.score,A.score);
+ $('ovTitle').textContent=p1win?'P1 WINS!':(CFG.mode==='ai'?'AI WINS':'P2 WINS!');
+ $('ovTitle').style.color=p1win?'var(--p1)':'var(--p2)';
+ $('ovSub').textContent=A.score+' — '+B.score+(CFG.mode==='ai'?(p1win?'  ·  nice.':'  ·  rematch?'):'');
+ game=null;show('over');}
+
+function betweenStep(dt){game.betT-=dt;for(const pt of game.parts){pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vx*=.92;pt.vy*=.92;}game.parts=game.parts.filter(p=>p.t<p.life);if(game.betT<=0){game.round++;resetRound();big('ROUND '+game.round,1);}}
+
+function draw(){ctx.clearRect(0,0,W,H);if(!game)return;const a=game.arena;
+ ctx.save();if(game.shake>0){ctx.translate(rand(-1,1)*game.shake*9,rand(-1,1)*game.shake*9);}
+ // ring glow
+ const g=ctx.createRadialGradient(a.cx,a.cy,a.R*0.3,a.cx,a.cy,a.R+30);
+ g.addColorStop(0,'#111a2e');g.addColorStop(0.82,'#0e1626');g.addColorStop(1,'#070a12');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(a.cx,a.cy,a.R,0,TAU);ctx.fill();
+ // rim
+ ctx.lineWidth=6;ctx.strokeStyle='#2b3c66';ctx.beginPath();ctx.arc(a.cx,a.cy,a.R,0,TAU);ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='rgba(120,200,255,.5)';ctx.beginPath();ctx.arc(a.cx,a.cy,a.R-3,0,TAU);ctx.stroke();
+ // danger ring markings
+ ctx.strokeStyle='rgba(120,200,255,.08)';ctx.lineWidth=1;for(let i=1;i<=3;i++){ctx.beginPath();ctx.arc(a.cx,a.cy,a.R*i/4,0,TAU);ctx.stroke();}
+ // particles
+ for(const pt of game.parts){ctx.globalAlpha=Math.max(0,1-pt.t/pt.life);ctx.fillStyle=pt.col;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,TAU);ctx.fill();}
+ ctx.globalAlpha=1;
+ for(const p of[game.p1,game.p2]){if(!p.alive)continue;
+   // trail
+   for(let i=0;i<p.trail.length;i++){const t=p.trail[i];ctx.globalAlpha=(i/p.trail.length)*0.4;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(t[0],t[1],p.r*(0.4+i/p.trail.length*0.5),0,TAU);ctx.fill();}
+   ctx.globalAlpha=1;
+   if(p.dashT>0){ctx.save();ctx.globalAlpha=.4;const gg=ctx.createRadialGradient(p.x,p.y,p.r*.4,p.x,p.y,p.r*2);gg.addColorStop(0,p.col);gg.addColorStop(1,'transparent');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(p.x,p.y,p.r*2,0,TAU);ctx.fill();ctx.restore();}
+   // body
+   const bg=ctx.createRadialGradient(p.x-p.r*0.3,p.y-p.r*0.3,p.r*0.2,p.x,p.y,p.r);bg.addColorStop(0,'#fff');bg.addColorStop(0.3,p.col);bg.addColorStop(1,p.col);
+   ctx.fillStyle=bg;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.stroke();
+   // dash cd pip
+   if(p.dashCd>0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,-Math.PI/2,-Math.PI/2+(1-p.dashCd/1.1)*TAU);ctx.stroke();}
+   else{ctx.strokeStyle=p.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,TAU);ctx.stroke();}
+   // eyes (face dir)
+   ctx.fillStyle='#07101e';const ex=Math.cos(p.face),ey=Math.sin(p.face);
+   ctx.beginPath();ctx.arc(p.x+ex*8-ey*7,p.y+ey*8+ex*7,4,0,TAU);ctx.arc(p.x+ex*8+ey*7,p.y+ey*8-ex*7,4,0,TAU);ctx.fill();
+ }
+ ctx.restore();
+ if(game.state==='count'){ctx.fillStyle='#fff';ctx.font='900 '+Math.round(Math.min(W,H)*0.16)+'px DM Sans,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const n=Math.ceil(game.countT);ctx.fillText(n>0?n:'',a.cx,a.cy);}
+}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/1000)||0;lastTs=ts;
+ if(game){if(game.state==='between')betweenStep(dt);else step(dt);draw();}}
+requestAnimationFrame(loop);
+</script>
+<script>/* cipher-leaderboard auto-report */(function(){var best=0;function num(t){var m=String(t).match(/-?\d[\d,]*/g);if(!m)return null;var v=m.map(function(x){return parseInt(x.replace(/,/g,''),10)}).filter(function(x){return isFinite(x)});return v.length?Math.max.apply(null,v):null}function scan(){var cand=0,found=false;['score','points','streak','best','highScore'].forEach(function(k){var val=window[k];if(typeof val==='number'&&isFinite(val)){found=true;if(val>cand)cand=val}});try{document.querySelectorAll('[id*="score" i],[class*="score" i],[id*="point" i],[class*="point" i],[id*="streak" i],[class*="streak" i]').forEach(function(e){var n=num(e.textContent);if(n!=null){found=true;if(n>cand)cand=n}})}catch(e){}if(found&&cand>best){best=cand;try{parent.postMessage({type:'cipherScore',score:Math.round(best)},'*')}catch(e){}}}setInterval(scan,2000);}())</script>
+</body></html>
