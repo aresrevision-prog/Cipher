@@ -599,10 +599,16 @@ Suggested solution: ${e.workaround}`),new Error(n)}static isWebSocketSupported()
       sky: 0x3a3418, fog: 0x8a7d42, fogDensity: 0.0125, hemi: 1.0, sun: 0.3, mote: 0xfff3b0, fall: 0.1,
       hemiSky: 0xfef08a, hemiGround: 0x423d1c, sunColor: 0xfef9c3,
       floorTex: TEXTURES.backroomsFloor, wallTex: TEXTURES.backroomsWall
+    },
+    jungle: {
+      name: "Jungle Ruins",
+      sky: 0x0d2a1a, fog: 0x2e5a3a, fogDensity: 0.009, hemi: 0.85, sun: 0.95, mote: 0xa8f0b0, fall: 0.25,
+      hemiSky: 0xcdeccb, hemiGround: 0x2a3a22, sunColor: 0xeaffd8,
+      floorTex: TEXTURES.grass, wallTex: TEXTURES.stone, c: "#6fd98a"
     }
   };
 
-  const PLAYABLE = ["plant", "halls", "caves", "school", "canopy", "volcano", "glacier", "backrooms", "base", "poolhall", "skyline"];
+  const PLAYABLE = ["plant", "halls", "caves", "school", "canopy", "volcano", "glacier", "backrooms", "base", "poolhall", "skyline", "jungle"];
   ARENA_MAPS.canopy.c = "#8fd14f"; ARENA_MAPS.volcano.c = "#ff7a33"; ARENA_MAPS.glacier.c = "#7fd0f2"; ARENA_MAPS.backrooms.c = "#d8c45a";
   let worldGroup = new THREE.Group();
   scene.add(worldGroup);
