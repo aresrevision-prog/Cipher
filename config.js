@@ -6,5 +6,5 @@ window.CIPHER_CONFIG = {
   cloudinary: { cloud: "", preset: "" },
   // Free real-song search via Jamendo (Creative Commons). Not secret — paste a
   // free client ID from developer.jamendo.com to enable song search in the music picker.
-  jamendo: ""
+  jamendo: "bb675a38"
 };
