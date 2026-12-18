@@ -1,1 +1,1 @@
-const C='cipher-v154',SHELL=['/','/index.html','/config.js','/manifest.webmanifest','/icon-192.png','/icon-512.png','/icon.svg','/icon.png'];
+const C='cipher-v155',SHELL=['/','/index.html','/config.js','/manifest.webmanifest','/icon-192.png','/icon-512.png','/icon.svg','/icon.png'];
