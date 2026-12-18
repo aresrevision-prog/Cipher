@@ -95,6 +95,7 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="kick">Fighter Command · summer 1940</div>
 <h1>Skyfire</h1>
 <p class="sub">Thirty-two missions over the Channel, the desert, the Alps, Sicily and the Eastern Front — defend our ground or go on the offensive. Break up fighter sweeps, escort strike aircraft, cover the convoy and hunt enemy aces.</p>
+<button class="btn ghost sm" id="campBtn" style="margin:0 0 10px">🗺️ Campaign map</button>
 <div class="ml" id="ml"><div class="note">Loading…</div></div>
 <div class="opts">
 <label>Teammates <select id="wingCount"><option value="0">Just me</option><option value="1">1 wingman</option><option value="2" selected>2 wingmen</option><option value="3">3 wingmen</option><option value="4">4 wingmen</option><option value="5">5 wingmen</option><option value="6">6 wingmen</option><option value="7">7 wingmen</option><option value="8">8 wingmen</option></select></label>
@@ -143,6 +144,26 @@ input[type=range]{accent-color:var(--gold);width:110px}.btn.sm{font-size:15px;mi
 <div class="acs" id="acs"></div>
 <button class="btn" id="go">Take off</button><button class="btn ghost" id="bback">Back</button>
 </div></div>
+<div class="ov" id="campaign" hidden><div class="card" style="max-width:min(980px,96vw);width:96vw;text-align:left">
+<div class="kick">Campaign</div><h1 style="margin-bottom:2px">Campaign Map</h1>
+<p class="sub" id="campProg" style="margin-bottom:10px">—</p>
+<div id="campScroll" style="overflow-x:auto;overflow-y:hidden;padding:4px 2px 16px"><div id="campDef"></div><div id="campOff"></div></div>
+<button class="btn ghost" id="campBack">Back</button>
+</div></div>
+<style>
+#campaign .trk{margin:12px 0}#campaign .trkh{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8a96b8;margin-bottom:9px;font-weight:700}
+#campaign .trow{display:flex;align-items:flex-start;min-width:max-content;padding-left:4px}
+#campaign .cnode{position:relative;display:flex;flex-direction:column;align-items:center;width:94px;flex:0 0 auto}
+#campaign .cnode:not(:first-child)::before{content:"";position:absolute;top:21px;left:-47px;width:47px;height:3px;background:#2a3550}
+#campaign .cnode.done:not(:first-child)::before{background:#3f7a52}
+#campaign .dot{width:44px;height:44px;border-radius:50%;border:2px solid #2a3550;background:#0a0f1c;color:#e8edff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0}
+#campaign .cnode.lock .dot{opacity:.5;cursor:default}#campaign .cnode.done .dot{border-color:#54e08a;background:#10251c}
+#campaign .cnode.cur .dot{border-color:#ffcf4a;animation:cpulse 1.5s infinite}
+@keyframes cpulse{0%,100%{box-shadow:0 0 0 2px #ffcf4a33}50%{box-shadow:0 0 0 6px #ffcf4a22}}
+#campaign .cst{font-size:11px;color:#ffcf4a;margin-top:4px;height:13px;letter-spacing:1px}
+#campaign .cnm{font-size:10.5px;color:#aeb8cf;text-align:center;margin-top:2px;line-height:1.2;max-width:90px}#campaign .cnode.lock .cnm{color:#5a6377}
+#campaign .thmark{font-size:9px;margin-top:3px;text-transform:uppercase;letter-spacing:.4px;opacity:.8}
+</style>
 <div class="ov" id="over" hidden><div class="card">
 <div class="kick" id="ovk">Mission over</div><h1 class="mt" id="ovt">Mission over</h1>
 <div class="stars" id="ovst"></div>
@@ -772,7 +793,7 @@ function banner(a,b='',t=2.2){const e=$('ban');e.textContent='';const B=document
 function radio(who,msg,lang){sfx.noise(.12,2400,'bandpass',.1,3);speak(who,msg,lang);const r=$('radio'),d=document.createElement('div'),e=document.createElement('em');e.textContent=who+': ';d.append(e,msg);r.append(d);while(r.children.length>3)r.firstChild.remove();setTimeout(()=>d.remove(),5200);}
 let best=0;try{best=+localStorage.getItem('skyfire-best')||0;}catch(e){}
 const showBest=()=>{$('best').textContent=best?`Best score: ${best.toLocaleString()}`:'';};showBest();
-function show(id){for(const k of['menu','pause','over','brief'])$(k).hidden=k!==id;}
+function show(id){for(const k of['menu','pause','over','brief','campaign'])$(k).hidden=k!==id;}
 
 /* ---------- missions ---------- */
 function formationOffset(slot){const i=clamp(Math.abs(slot|0),1,12),row=Math.floor((i-1)/2),sign=slot<0?-1:(i%2?-1:1);
@@ -1071,6 +1092,19 @@ function renderMenu(){const ml=$('ml');ml.textContent='';for(const tr of[0,1]){c
  MIS.forEach((m,i)=>{if((m.tr||0)!==tr)return;const b=document.createElement('button'),st=PR.s[i]||0,t=document.createElement('b'),s=document.createElement('span'),sm=document.createElement('small'),lk=!unl(i);
   b.className='mb';b.disabled=lk;s.className='st';s.textContent='★'.repeat(st)+'☆'.repeat(3-st);t.textContent=`${tix(i)+1}. ${m.t}`;sm.textContent=lk?'Locked — finish the mission before':m.k+(m.map&&m.map!=='channel'?' · '+MAPN[m.map]:'');b.append(s,t,sm);b.onclick=()=>brief(i);ml.append(b);});}
  const tot=PR.s.reduce((a,b)=>a+(b||0),0);$('best').textContent=tot?`Stars earned: ${tot} of ${MIS.length*3}`:'';}
+const THEME={channel:'#6ad0ff',coast:'#4ac0ff',desert:'#e0b24a',alps:'#9fd0ff',sicily:'#ff8a3a',eastern:'#bcd0f0'};
+const THSHORT={channel:'Channel',coast:'Coast',desert:'Desert',alps:'Alps',sicily:'Sicily',eastern:'East'};
+function renderCampaign(){let done=0,stars=0;MIS.forEach((m,i)=>{const sc=PR.s[i]||0;if(sc>0)done++;stars+=sc;});
+ $('campProg').textContent='Missions cleared '+done+'/'+MIS.length+'  ·  ★ '+stars+'/'+(MIS.length*3);
+ [[0,'Defence Campaign','campDef'],[1,'Offensive Campaign','campOff']].forEach(([tr,label,cid])=>{const wrap=$(cid);wrap.className='trk';wrap.innerHTML='';
+  const h=document.createElement('div');h.className='trkh';h.textContent=label;wrap.append(h);const row=document.createElement('div');row.className='trow';
+  MIS.forEach((m,i)=>{if((m.tr||0)!==tr)return;const sc=PR.s[i]||0,locked=!unl(i),cur=!locked&&sc===0;const mp=m.map||'channel';
+   const n=document.createElement('div');n.className='cnode'+(sc>0?' done':'')+(locked?' lock':'')+(cur?' cur':'');
+   const dot=document.createElement('button');dot.className='dot';dot.textContent=locked?'🔒':(tix(i)+1);if(!locked&&sc===0)dot.style.borderColor=THEME[mp];if(sc>0)dot.title=m.t;dot.disabled=locked;dot.onclick=()=>{if(!locked)brief(i);};
+   const st=document.createElement('div');st.className='cst';st.textContent=sc?'★'.repeat(sc):'';
+   const nm=document.createElement('div');nm.className='cnm';nm.textContent=m.t;
+   const th=document.createElement('div');th.className='thmark';th.textContent=THSHORT[mp]||mp;th.style.color=THEME[mp]||'#6ad0ff';
+   n.append(dot,st,nm,th);row.append(n);});wrap.append(row);});}
 function brief(i){const m=MIS[i];$('bk').textContent=`${m.tr?'Offensive':'Defence'} ${tix(i)+1} of ${tcount(m.tr||0)} · ${MAPN[m.map||'channel']} · ${m.k}${m.env==='storm'?' · storm':m.env==='dusk'?' · dusk':''}`;renderAC();$('bt').textContent=m.t;$('bs').textContent=m.b;const ul=$('bo');ul.textContent='';
  for(const t of m.o){const li=document.createElement('li');li.textContent=t;ul.append(li);}const li=document.createElement('li');li.className='sx';li.textContent=`Stars: complete it · lose no aircraft · ${m.bt}`;ul.append(li);
  state='brief';show('brief');$('go').onclick=()=>startMission(i);}
@@ -1098,7 +1132,7 @@ function results(){state='over';musStinger(endWin);const st=endWin?1+(deaths===0
  $('next').hidden=!(endWin&&nxt>=0);$('next').onclick=()=>brief(nxt);show('over');try{document.exitPointerLock();}catch(e){}renderMenu();}
 function pause(on){if(on&&state==='play'){state='pause';show('pause');try{document.exitPointerLock();}catch(e){}}else if(!on&&state==='pause'){state='play';show(null);}}
 function toMenu(){state='menu';show('menu');clearAll();mis=null;setMap('channel');setObjs(['town']);setEnv('day');AAG.length=0;beams.forEach(b=>b.m.visible=false);resetPlayer();$('radio').textContent='';renderMenu();}
-$('again').onclick=()=>startMission(MI);$('resume').onclick=()=>pause(false);$('quit').onclick=toMenu;$('quit2').onclick=toMenu;$('bback').onclick=toMenu;
+$('again').onclick=()=>startMission(MI);$('resume').onclick=()=>pause(false);$('quit').onclick=toMenu;$('quit2').onclick=toMenu;$('bback').onclick=toMenu;$('campBtn').onclick=()=>{renderCampaign();show('campaign');};$('campBack').onclick=()=>{show('menu');renderMenu();};
 
 
 /* ---------- quality ---------- */
