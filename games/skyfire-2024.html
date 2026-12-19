@@ -67,6 +67,7 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 <div id="ctr"><button class="jbtn" id="bBoost">BURN</button><button class="jbtn" id="bGun">GUN</button><button class="jbtn" id="bMis">MSL</button></div>
 
 <div class="scr on" id="menu"><div class="card">
+<img src="art/f47.jpg" alt="F-47" style="width:100%;max-height:210px;object-fit:cover;border-radius:12px;margin-bottom:12px;box-shadow:0 8px 28px rgba(0,0,0,.45)">
 <p class="tag">Carrier Air Wing</p><h1>SKYFIRE 2024</h1>
 <p class="sub" style="margin:10px 0">Modern jet combat — arcade. You're Navy pilot <b>"Razor."</b> Fly sorties against aggressor drones and fighters. Fictional; not a simulator.</p>
 <div class="mlist" id="mlist"></div>
@@ -74,6 +75,7 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 </div></div>
 
 <div class="scr" id="brief"><div class="card">
+<img id="bArt" src="art/fighter.jpg" alt="" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-bottom:8px">
 <p class="tag" id="bTag">Mission</p><h1 id="bName" style="font-size:34px">—</h1>
 <p class="sub" id="bText" style="margin:10px 0"></p>
 <ul class="objs" id="bObj"></ul>
@@ -326,7 +328,8 @@ function renderMenu(){const pr=prog(),L=$('mlist');L.innerHTML='';
  });
 }
 function openBrief(i){const m=MISSIONS[i];$('bTag').textContent=m.tag;$('bName').textContent=m.name;$('bText').textContent=m.text;
- const o=$('bObj');o.innerHTML='';const items=[];if(m.air)items.push('Destroy '+m.air+' aircraft');if(m.ground)items.push('Destroy '+m.ground+' ground targets');if(m.time)items.push('Finish within '+m.time+'s');items.push('Don\'t get shot down');
+ $('bArt').src=(m.bomb?'art/b2.jpg':'art/fighter.jpg');
+ const o=$('bObj');o.innerHTML='';const items=[];if(m.air)items.push('Destroy '+m.air+' fighters');if(m.bomb)items.push('Intercept '+m.bomb+' heavy bombers');if(m.ground)items.push('Destroy '+m.ground+' ground targets');if(m.time)items.push('Finish within '+m.time+'s');items.push('Don\'t get shot down');
  items.forEach(t=>{const li=document.createElement('li');li.textContent=t;o.append(li);});
  game=null;_briefMi=i;show('brief');}
 let _briefMi=0;
