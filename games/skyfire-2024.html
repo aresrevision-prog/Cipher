@@ -102,60 +102,88 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 window.score=0;
 
 const MISSIONS=[
- {name:'First Sortie',tag:'Training',text:'Four aggressor recon drones crossed into the exercise zone. Intercept and splash all four. Guns or missiles.',air:4,ground:0,sam:0,time:0,fast:0},
- {name:'Alley Sweep',tag:'Air Patrol',text:'Enemy fighters are probing the picket line. Clear the airspace — six hostiles inbound.',air:6,ground:0,sam:0,time:0,fast:1},
- {name:'Iron Hand',tag:'SEAD',text:'Knock out three ground radar sites. They launch surface missiles — keep moving and jink when you get a missile warning. Two fighters on CAP.',air:2,ground:3,sam:3,time:0,fast:0},
- {name:'Thunder Run',tag:'Strike',text:'Hit the forward depot: five ground targets, with four fighters escorting. Clock is ticking.',air:4,ground:5,sam:2,time:240,fast:1}
+ // ---- Defensive sorties (intercept / combat air patrol) ----
+ {kind:'def',env:'ocean',place:'Iceland',name:'Keflavík Watch',tag:'Intercept',text:'Four aggressor recon drones crossed the GIUK gap over the North Atlantic. Intercept and splash all four before they reach the coast.',air:3,bomb:2,ground:0,sam:0,time:0,fast:0},
+ {kind:'def',env:'ocean',place:'Hawaii',name:'Pearl Approaches',tag:'Fleet CAP',text:'Hostile fighters are probing the approaches to the Pacific fleet. Clear six bandits off the picket line.',air:6,ground:0,sam:0,time:0,fast:1},
+ {kind:'def',env:'arctic',place:'Svalbard',name:'Arctic Picket',tag:'Intercept',text:'Over the frozen Barents, five aggressor jets are shadowing the weather station. Drive them off.',air:3,bomb:2,ground:0,sam:0,time:0,fast:0},
+ {kind:'def',env:'ocean',place:'Gibraltar',name:'Strait Guard',tag:'Chokepoint',text:'Six hostiles and a coastal missile battery contest the Strait. Hold the gate.',air:6,ground:0,sam:1,time:0,fast:1},
+ {kind:'def',env:'desert',place:'Crete',name:'Aegean Guard',tag:'Fleet CAP',text:'A fast aggressor raid is sweeping the eastern Mediterranean. Intercept six before they break through.',air:6,ground:0,sam:0,time:0,fast:1},
+ {kind:'def',env:'ocean',place:'Guam',name:'Mariana Shield',tag:'Intercept',text:'Seven inbound over the deep Pacific, and the clock is against you. Splash them all in time.',air:4,bomb:3,ground:0,sam:0,time:200,fast:1},
+ {kind:'def',env:'arctic',place:'Alaska',name:'Aleutian Screen',tag:'Air Superiority',text:'Full-scale push through the Aleutians — eight aggressor fighters. Own the sky.',air:5,bomb:3,ground:0,sam:0,time:0,fast:1},
+ // ---- Offensive sorties (strike / SEAD) ----
+ {kind:'off',env:'desert',place:'Nevada Range',name:'Desert Anvil',tag:'Strike',text:'Training-range strike: destroy three target emplacements out in the Nevada desert. Two aggressors flying interference.',air:2,ground:3,sam:0,time:0,fast:0},
+ {kind:'off',env:'forest',place:'Norway',name:'Fjord Strike',tag:'SEAD',text:'Knock out four forward sites hidden along the Norwegian fjords. They launch surface missiles — jink on the ⚠ warning. Two fighters on CAP.',air:2,ground:4,sam:2,time:0,fast:0},
+ {kind:'off',env:'ocean',place:'Pacific Atoll',name:'Atoll Hop',tag:'Strike',text:'Island-hopping run across a Pacific atoll chain: four ground targets, three escorts.',air:3,ground:4,sam:0,time:0,fast:1},
+ {kind:'off',env:'forest',place:'Scotland',name:'Highland Sweep',tag:'SEAD',text:'Low over the Highlands: three sites plus two missile batteries, three fighters contesting.',air:3,ground:3,sam:2,time:0,fast:0},
+ {kind:'off',env:'desert',place:'Arizona',name:'Canyon Run',tag:'Strike',text:'Thread the canyons and hit five targets guarded by two missile batteries. Beat the clock.',air:2,ground:5,sam:2,time:230,fast:1},
+ {kind:'off',env:'night',place:'Baltic Coast',name:'Night Raid',tag:'Night Strike',text:'Under cover of darkness, take out four sites and three missile batteries. Stay low.',air:3,ground:4,sam:3,time:0,fast:0},
+ {kind:'off',env:'ocean',place:'Cape Coast',name:'Cape Thunder',tag:'Alpha Strike',text:'The big one: six ground targets, four escorts, two missile batteries, on a timer. Bring it all home.',air:4,ground:6,sam:2,time:260,fast:1}
 ];
 
 /* ---------- three ---------- */
-let R,scene,cam,sun,W=0,H=0,composer=null,bloom=null,game=null,lastTs=0,clouds=[];
+let R,scene,cam,sun,W=0,H=0,composer=null,bloom=null,game=null,lastTs=0,clouds=[],worldGroup=null;
 function initThree(){
  R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
- scene=new THREE.Scene();scene.background=skyTex();scene.fog=new THREE.FogExp2(0x9fc0e0,0.00028);
+ scene=new THREE.Scene();
  cam=new THREE.PerspectiveCamera(66,1,1,12000);
  scene.add(new THREE.HemisphereLight(0xbfe0ff,0x24402a,0.95));
  sun=new THREE.DirectionalLight(0xfff2d0,1.2);sun.position.set(800,900,400);scene.add(sun);
- // ground
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000,1,1),new THREE.MeshStandardMaterial({color:0x2a5a3a,roughness:1}));
- ground.rotation.x=-Math.PI/2;ground.position.y=0;scene.add(ground);
- const grid=new THREE.GridHelper(40000,120,0x3a6a4a,0x24502f);grid.position.y=1;scene.add(grid);
- // mountains
- for(let i=0;i<60;i++){const h=rand(300,1200);const m=new THREE.Mesh(new THREE.ConeGeometry(rand(300,800),h,5),new THREE.MeshStandardMaterial({color:0x3a4a38,flatShading:true,roughness:1}));m.position.set(rand(-18000,18000),h/2,rand(-18000,18000));if(Math.hypot(m.position.x,m.position.z)<3000){i--;continue;}m.rotation.y=rand(0,6);scene.add(m);}
- // clouds
- for(let i=0;i<40;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rand(200,500),8,6),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.55,roughness:1}));c.position.set(rand(-16000,16000),rand(900,2600),rand(-16000,16000));c.scale.y=0.4;scene.add(c);clouds.push(c);}
+ buildWorld('ocean');
  resize();addEventListener('resize',resize);
  try{if(THREE.EffectComposer){composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),0.7,0.8,0.85);composer.addPass(bloom);composer.setSize(W,H);}}catch(e){composer=null;}
 }
 function resize(){W=innerWidth;H=innerHeight;if(R){R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(composer)composer.setSize(W,H);if(bloom&&bloom.setSize)bloom.setSize(W,H);}}
-function skyTex(){const c=document.createElement('canvas');c.width=8;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#1a4a8a');g.addColorStop(0.5,'#5aa0d8');g.addColorStop(1,'#bfe0f0');x.fillStyle=g;x.fillRect(0,0,8,256);return new THREE.CanvasTexture(c);}
+const ENVS={
+ ocean:{sky:['#1a4a8a','#5aa0d8','#bfe0f0'],ground:0x184a6a,grid:0x2a6a8a,fog:0x9fc0e0,fogD:0.00028,mtn:0x3a4a5a,mtnN:24,cloud:0.55,sun:0xfff2d0},
+ desert:{sky:['#7a5a2a','#c9a86a','#e8d2a0'],ground:0xb09050,grid:0xc4a460,fog:0xd8c89a,fogD:0.00042,mtn:0x9a7a4a,mtnN:48,cloud:0.2,sun:0xfff0c0},
+ arctic:{sky:['#3a5a8a','#a9c8dc','#eaf2fa'],ground:0xd8e6f0,grid:0xbcd0e0,fog:0xcfe0ea,fogD:0.00042,mtn:0xcfe0ea,mtnN:46,cloud:0.7,sun:0xffffff},
+ forest:{sky:['#245a8a','#6aa0c8','#cfe0ea'],ground:0x264e32,grid:0x356a46,fog:0x9fc0b0,fogD:0.0003,mtn:0x33402f,mtnN:58,cloud:0.5,sun:0xfff2d0},
+ night:{sky:['#05081a','#0e1838','#20306a'],ground:0x0c1626,grid:0x1a2a48,fog:0x0e1838,fogD:0.00045,mtn:0x0a1420,mtnN:40,cloud:0.25,sun:0x7a8ac0}
+};
+function skyTex(cols){const c=document.createElement('canvas');c.width=8;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,cols[0]);g.addColorStop(0.5,cols[1]);g.addColorStop(1,cols[2]);x.fillStyle=g;x.fillRect(0,0,8,256);return new THREE.CanvasTexture(c);}
+function buildWorld(key){const e=ENVS[key]||ENVS.ocean;if(worldGroup)scene.remove(worldGroup);worldGroup=new THREE.Group();clouds=[];
+ scene.background=skyTex(e.sky);scene.fog=new THREE.FogExp2(e.fog,e.fogD);if(sun&&sun.color)sun.color.set(e.sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000,1,1),new THREE.MeshStandardMaterial({color:e.ground,roughness:1}));ground.rotation.x=-Math.PI/2;worldGroup.add(ground);
+ const grid=new THREE.GridHelper(40000,120,e.grid,e.grid);grid.position.y=1;worldGroup.add(grid);
+ for(let i=0;i<e.mtnN;i++){const h=rand(300,1200);const m=new THREE.Mesh(new THREE.ConeGeometry(rand(300,800),h,5),new THREE.MeshStandardMaterial({color:e.mtn,flatShading:true,roughness:1}));let x,z,tr=0;do{x=rand(-18000,18000);z=rand(-18000,18000);tr++;}while(Math.hypot(x,z)<3000&&tr<8);m.position.set(x,h/2,z);m.rotation.y=rand(0,6);worldGroup.add(m);}
+ for(let i=0;i<40;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rand(200,500),8,6),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:e.cloud,roughness:1}));c.position.set(rand(-16000,16000),rand(900,2600),rand(-16000,16000));c.scale.y=0.4;worldGroup.add(c);clouds.push(c);}
+ scene.add(worldGroup);}
 
-function makeJet(color,enemy){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.4,flatShading:true});
- const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.1,0.5,13,8),mat);fus.rotation.x=Math.PI/2;g.add(fus);
- const nose=new THREE.Mesh(new THREE.ConeGeometry(1.1,5,8),mat);nose.rotation.x=-Math.PI/2;nose.position.z=8.5;g.add(nose);
- const wing=new THREE.Mesh(new THREE.BoxGeometry(16,0.4,4),mat);wing.position.z=-0.5;g.add(wing);
- const tailw=new THREE.Mesh(new THREE.BoxGeometry(7,0.4,2.4),mat);tailw.position.z=-6;g.add(tailw);
- const fin=new THREE.Mesh(new THREE.BoxGeometry(0.4,3,3),mat);fin.position.set(0,1.4,-5.5);g.add(fin);
- const cock=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:0x0a1826,metalness:.4,roughness:.2}));cock.scale.set(1,0.7,2);cock.position.set(0,0.7,3.5);g.add(cock);
- // afterburner
- const ab=new THREE.Mesh(new THREE.ConeGeometry(0.8,4,8),new THREE.MeshBasicMaterial({color:enemy?0xff7a3a:0x6ad0ff,transparent:true,opacity:0.9}));ab.rotation.x=Math.PI/2;ab.position.z=-8.5;g.add(ab);g.userData.ab=ab;
- if(!enemy){const pl=new THREE.PointLight(0x6ad0ff,0.8,60);pl.position.z=-8;g.add(pl);}
+function makeAircraft(type,enemy){const g=new THREE.Group();
+ const col=type==='b2'?0x2a2e36:(enemy?0x8a3a34:0x98a6bc);
+ const M=new THREE.MeshStandardMaterial({color:col,metalness:.55,roughness:.45,flatShading:true});
+ const G=new THREE.MeshStandardMaterial({color:0x0a1826,metalness:.3,roughness:.15});
+ const abG=new THREE.Group();g.add(abG);g.userData.ab=abG;
+ function burner(x){const a=new THREE.Mesh(new THREE.ConeGeometry(0.6,3.4,8),new THREE.MeshBasicMaterial({color:enemy?0xff7a3a:0x7ad0ff,transparent:true,opacity:.9}));a.rotation.x=-Math.PI/2;a.position.set(x||0,0,-7.4);abG.add(a);}
+ function box(w,h,d,x,y,z,ry,rz){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+ if(type==='b2'){box(10,1.0,13,0,0,-1,0,0);for(const s of[1,-1]){box(20,0.8,8,s*12,0,0.5,s*-0.5,0);box(12,0.7,5,s*20,0,-3.5,s*-0.7,0);}const h=new THREE.Mesh(new THREE.SphereGeometry(2.4,10,8),M);h.scale.set(1.6,0.5,2.2);h.position.set(0,0.9,2.5);g.add(h);g.userData.big=true;return g;}
+ const fus=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.45,11,8),M);fus.rotation.x=Math.PI/2;fus.scale.x=1.25;g.add(fus);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(0.85,6,6),M);nose.rotation.x=-Math.PI/2;nose.scale.set(1.25,0.8,1);nose.position.z=8;g.add(nose);
+ const cp=new THREE.Mesh(new THREE.SphereGeometry(0.8,10,8),G);cp.scale.set(0.95,0.7,1.9);cp.position.set(0,0.6,3.2);g.add(cp);
+ burner(0);
+ if(type==='f47'){for(const s of[1,-1]){box(11,0.3,5,s*4.5,0.3,-2,s*0.6,s*0.18);box(5,0.25,1.8,s*2.2,0.1,4.4,s*0.3,s*0.1);}}
+ else if(type==='drone'){for(const s of[1,-1])box(7,0.25,4,s*3,0,-0.5,s*0.5,0);}
+ else{for(const s of[1,-1]){box(12,0.3,5,s*5,0,-0.5,s*0.45,s*0.05);box(5,0.3,2.4,s*2.2,0,-5,s*0.3,0);const t=new THREE.Mesh(new THREE.BoxGeometry(0.3,3,2.6),M);t.position.set(s*1.4,1.3,-5);t.rotation.z=s*0.35;g.add(t);}}
+ if(!enemy){const pl=new THREE.PointLight(0x7ad0ff,0.8,70);pl.position.z=-8;g.add(pl);}
  return g;}
 
 /* ---------- state ---------- */
 function fwdVec(yaw,pitch){return V3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));}
 function start(mi){
- const m=MISSIONS[mi];
- const p={pos:V3(0,900,-1200),yaw:0,pitch:0,roll:0,speed:300,hp:100,mis:6,misCd:0,gunHeat:0,obj:makeJet(0x8fa8c8,false)};
+ const m=MISSIONS[mi];buildWorld(m.env);
+ const p={pos:V3(0,900,-1200),yaw:0,pitch:0,roll:0,speed:460,hp:100,mis:6,misCd:0,gunHeat:0,boostOn:false,obj:makeAircraft('f47',false)};
  scene.add(p.obj);
- game={mi,m,p,enemies:[],missiles:[],parts:[],fx:[],t:0,state:'play',airKilled:0,groundKilled:0,warn:0,shake:0,lock:null,lockT:0,spawnLeft:m.air,timeLeft:m.time||0,score:0};
+ game={mi,m,p,enemies:[],missiles:[],parts:[],fx:[],t:0,state:'play',airKilled:0,groundKilled:0,warn:0,shake:0,lock:null,lockT:0,timeLeft:m.time||0,score:0,totalAir:m.air+(m.bomb||0),fightersLeft:m.air,bombersLeft:m.bomb||0};
  // ground targets
  for(let i=0;i<(m.ground||0);i++){spawnGround(i<(m.sam||0));}
  // initial air wave
- const first=Math.min(m.air,3);for(let i=0;i<first;i++)spawnEnemy();game.spawnLeft=m.air-first;
+ const first=Math.min(game.totalAir,3);for(let i=0;i<first;i++)spawnOne();
  show('_game');big(m.name.toUpperCase(),1.6);lastTs=performance.now();
 }
-function spawnEnemy(){const a=rand(0,TAU),d=rand(2500,5000);const e={pos:V3(Math.cos(a)*d,rand(600,1600),Math.sin(a)*d),yaw:rand(0,TAU),pitch:0,speed:rand(260,320),hp:30,fireCd:rand(2,5),evade:0,air:true,obj:makeJet(0xcf5a4a,true)};scene.add(e.obj);game.enemies.push(e);}
+function spawnOne(){if(game.bombersLeft>0&&(game.fightersLeft<=0||Math.random()<0.4)){spawnEnemy(true);game.bombersLeft--;}else if(game.fightersLeft>0){spawnEnemy(false);game.fightersLeft--;}else if(game.bombersLeft>0){spawnEnemy(true);game.bombersLeft--;}}
+function spawnEnemy(bomber){const a=rand(0,TAU),d=rand(2800,5200);const e={pos:V3(Math.cos(a)*d,rand(700,1700),Math.sin(a)*d),yaw:rand(0,TAU),pitch:0,evade:0,air:true,fireCd:rand(2,5)};
+ if(bomber){e.bomber=true;e.speed=rand(150,190);e.hp=140;e.obj=makeAircraft('b2',true);e.obj.scale.setScalar(1.3);}else{e.speed=rand(300,360);e.hp=30;e.obj=makeAircraft(Math.random()<0.3?'drone':'fighter',true);}
+ scene.add(e.obj);game.enemies.push(e);}
 function spawnGround(isSam){const a=rand(0,TAU),d=rand(1500,6000);const x=Math.cos(a)*d,z=Math.sin(a)*d;
  const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(14,18,8,6),new THREE.MeshStandardMaterial({color:0x3a3f46,metalness:.4,roughness:.7}));base.position.y=4;g.add(base);
  const top=new THREE.Mesh(isSam?new THREE.BoxGeometry(10,10,10):new THREE.ConeGeometry(10,16,6),new THREE.MeshStandardMaterial({color:isSam?0x6a4a3a:0x4a5a6a,emissive:isSam?0x3a1a0a:0x0a2a3a,emissiveIntensity:.5,metalness:.5,roughness:.5}));top.position.y=14;g.add(top);
@@ -194,11 +222,11 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  let pi=0,yi=0;
  if(keys['KeyW']||keys['ArrowUp'])pi+=1;if(keys['KeyS']||keys['ArrowDown'])pi-=1;
  if(keys['KeyA']||keys['ArrowLeft'])yi-=1;if(keys['KeyD']||keys['ArrowRight'])yi+=1;
- if(drag){const dx=(drag.x-drag.ox)/90,dy=(drag.oy-drag.y)/90;yi+=clamp(dx,-1,1);pi+=clamp(dy,-1,1);}
- p.yaw-=yi*1.1*dt;p.pitch=clamp(p.pitch+pi*0.9*dt,-1.3,1.3);
- p.roll=lerp(p.roll,-yi*0.7,dt*4);
- const boost=keys['ShiftLeft']||keys['ShiftRight']||btn.boost;const brake=keys['ControlLeft']||keys['KeyZ'];
- const tgtSpd=boost?560:brake?180:340;p.speed=lerp(p.speed,tgtSpd,dt*0.6);
+ if(drag){const dx=(drag.x-drag.ox)/55,dy=(drag.oy-drag.y)/55;yi+=clamp(dx,-1,1);pi+=clamp(dy,-1,1);}
+ p.yaw-=yi*1.7*dt;p.pitch=clamp(p.pitch+pi*1.5*dt,-1.35,1.35);
+ p.roll=lerp(p.roll,-yi*0.95,dt*5);
+ const boost=keys['ShiftLeft']||keys['ShiftRight']||btn.boost;const brake=keys['ControlLeft']||keys['KeyZ'];p.boostOn=!!boost;
+ const tgtSpd=boost?720:brake?260:460;p.speed=lerp(p.speed,tgtSpd,dt*0.7);
  const f=fwdVec(p.yaw,p.pitch);p.pos.addScaledVector(f,p.speed*dt);
  if(p.pos.y<40){p.pos.y=40;p.pitch=Math.max(p.pitch,0.1);hurtP(30*dt*0+8,true);} // ground scrape
  // orient model
@@ -220,7 +248,7 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
    if(mo.target&&!mo.target.dead){const want=mo.target.pos.clone().sub(mo.pos).normalize();const cur=mo.vel.clone().normalize();const steer=cur.lerp(want,dt*2.2).normalize();mo.vel.copy(steer.multiplyScalar(mo.vel.length()));}
    mo.pos.addScaledVector(mo.vel,dt);mo.obj.position.copy(mo.pos);mo.obj.lookAt(mo.pos.clone().add(mo.vel));
    // hit test
-   if(mo.fromP){for(const e of game.enemies){if(e.dead)continue;if(mo.pos.distanceTo(e.pos)<(e.air?55:90)){damage(e,40);boom(mo.pos,false);mo.life=0;break;}}}
+   if(mo.fromP){for(const e of game.enemies){if(e.dead)continue;if(mo.pos.distanceTo(e.pos)<(e.bomber?95:e.air?55:90)){damage(e,40);boom(mo.pos,false);mo.life=0;break;}}}
    else{if(mo.pos.distanceTo(p.pos)<60){hurtP(26);boom(mo.pos,false);mo.life=0;}}
  }
  game.missiles=game.missiles.filter(mo=>{if(mo.life<=0){scene.remove(mo.obj);return false;}return true;});
@@ -230,12 +258,12 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  for(const fx of game.fx){fx.t+=dt;fx.mesh.scale.setScalar(1+fx.t/fx.life*2.5);fx.mesh.material.opacity=0.9*(1-fx.t/fx.life);}
  game.fx=game.fx.filter(fx=>{if(fx.t>=fx.life){scene.remove(fx.mesh);return false;}return true;});
  // spawn remaining air gradually
- if(game.spawnLeft>0&&game.enemies.filter(e=>e.air&&!e.dead).length<3){spawnEnemy();game.spawnLeft--;}
+ if((game.fightersLeft+game.bombersLeft)>0&&game.enemies.filter(e=>e.air&&!e.dead).length<3){spawnOne();}
  // timer
  if(m.time){game.timeLeft-=dt;if(game.timeLeft<=0)return endMission(false,'Out of time.');}
  // win/lose
  if(p.hp<=0)return;
- if(game.airKilled>=m.air&&game.groundKilled>=(m.ground||0)&&game.spawnLeft<=0)endMission(true);
+ if(game.airKilled>=game.totalAir&&game.groundKilled>=(m.ground||0)&&(game.fightersLeft+game.bombersLeft)<=0)endMission(true);
  updateHUD();
 }
 function orient(obj,pos,f,roll){obj.position.copy(pos);const q=new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),f.clone().normalize());obj.quaternion.copy(q);obj.rotateZ(roll||0);}
@@ -250,12 +278,12 @@ function aiAir(e,dt){const p=game.p;const to=p.pos.clone().sub(e.pos);const d=to
  e.fireCd-=dt;if(e.fireCd<=0&&d<4500&&e.evade<=0&&to.dot(f)>0.9){e.fireCd=rand(4,7);enemyMissile(e);}
 }
 function lerpAng(a,b,t){let d=((b-a+Math.PI*3)%TAU)-Math.PI;return a+d*t;}
-function damage(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;boom(e.pos,!e.air);scene.remove(e.obj);if(e.air)game.airKilled++;else game.groundKilled++;game.score+=e.air?150:220;big((e.air?'SPLASH':'TARGET DOWN')+'!',0.8);}}
+function damage(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;boom(e.pos,!e.air||e.bomber);scene.remove(e.obj);if(e.air)game.airKilled++;else game.groundKilled++;game.score+=e.bomber?400:(e.air?150:220);big((e.air?'SPLASH':'TARGET DOWN')+'!',0.8);}}
 function hurtP(d,scrape){const p=game.p;p.hp-=d;game.shake=Math.max(game.shake,0.5);if(p.hp<=0){p.hp=0;boom(p.pos,true);endMission(false,scrape?'You hit the deck.':'You were shot down.');}}
 function updateHUD(){const p=game.p,m=game.m;
  $('spd').textContent=Math.round(p.speed);$('alt').textContent=Math.round(p.pos.y*3.3);
  $('hp').style.width=clamp(p.hp,0,100)+'%';$('misN').textContent='MSL '+p.mis;
- let obj='Air '+game.airKilled+'/'+m.air;if(m.ground)obj+='   Ground '+game.groundKilled+'/'+m.ground;if(m.time)obj+='   ⏱ '+Math.max(0,Math.ceil(game.timeLeft))+'s';
+let obj='Air '+game.airKilled+'/'+game.totalAir;if(m.ground)obj+='   Ground '+game.groundKilled+'/'+m.ground;if(m.time)obj+='   ⏱ '+Math.max(0,Math.ceil(game.timeLeft))+'s';
  $('hObj').textContent=obj;
  $('warn').classList.toggle('on',game.warn>0);
  // lock reticle projection
@@ -268,10 +296,11 @@ function drawRadar(){const c=$('radar').getContext('2d'),S=118,cx=S/2,cy=S/2;c.c
  for(const e of game.enemies){if(e.dead)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z;let rx=dx*cs-dz*sn,rz=dx*sn+dz*cs;const px=cx+rx*sc,py=cy-rz*sc;if(Math.hypot(px-cx,py-cy)>S/2-4)continue;c.fillStyle=e.air?'#ff5d6c':'#ffcf4a';c.beginPath();c.arc(px,py,e.air?2.5:3,0,TAU);c.fill();}
  c.fillStyle='#6ad0ff';c.beginPath();c.moveTo(cx,cy-5);c.lineTo(cx+3,cy+4);c.lineTo(cx-3,cy+4);c.closePath();c.fill();}
 function render(){const p=game.p,f=fwdVec(p.yaw,p.pitch);
- const back=42,up=12;let cx=p.pos.x-f.x*back,cy=p.pos.y-f.y*back+up,cz=p.pos.z-f.z*back;
- if(!game._cam)game._cam=V3(cx,cy,cz);game._cam.lerp(V3(cx,cy,cz),0.14);
+ const back=30,up=8.5;let cx=p.pos.x-f.x*back,cy=p.pos.y-f.y*back+up,cz=p.pos.z-f.z*back;
+ if(!game._cam)game._cam=V3(cx,cy,cz);game._cam.lerp(V3(cx,cy,cz),0.2);
  let sx=0,sy=0;if(game.shake>0){sx=rand(-1,1)*game.shake*3;sy=rand(-1,1)*game.shake*3;}
- cam.position.set(game._cam.x+sx,game._cam.y+sy,game._cam.z);cam.lookAt(p.pos.x+f.x*40,p.pos.y+f.y*40,p.pos.z+f.z*40);
+ cam.position.set(game._cam.x+sx,game._cam.y+sy,game._cam.z);cam.lookAt(p.pos.x+f.x*55,p.pos.y+f.y*55,p.pos.z+f.z*55);
+ const fov=p.boostOn?74:66;cam.fov+=(fov-cam.fov)*0.08;cam.updateProjectionMatrix();
  // particle meshes (reuse simple points via fx? draw as small spheres pooled) -> cheap: update part sprites
  if(composer)composer.render();else R.render(scene,cam);
 }
@@ -284,13 +313,17 @@ function syncParts(){ensureParts();const pos=partGeo.attributes.position.array,c
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/1000)||0;lastTs=ts;if(game&&game.state==='play'){step(dt);syncParts();render();}}
 
 /* ---------- flow ---------- */
-function prog(){try{return JSON.parse(localStorage.getItem('sf2024'))||{u:0,s:{}};}catch(e){return{u:0,s:{}};}}
+function prog(){try{return JSON.parse(localStorage.getItem('sf2024'))||{s:{}};}catch(e){return{s:{}};}}
 function saveProg(pr){try{localStorage.setItem('sf2024',JSON.stringify(pr));}catch(e){}}
 function renderMenu(){const pr=prog(),L=$('mlist');L.innerHTML='';
- MISSIONS.forEach((m,i)=>{const lock=i>pr.u;const r=document.createElement('div');r.className='mrow'+(lock?' lock':'');
-  r.innerHTML='<span class="no">'+(lock?'🔒':i+1)+'</span><span><b>'+m.name+'</b><small>'+m.tag+'</small></span><span class="st">'+(pr.s&&pr.s[i]?'★ '+m.name.length*0+(pr.s[i]||''):'')+'</span>';
-  if(pr.s&&pr.s[i])r.querySelector('.st').textContent='cleared';
-  if(!lock)r.onclick=()=>openBrief(i);L.append(r);});
+ [['def','Defensive Sorties'],['off','Offensive Sorties']].forEach(([kind,label])=>{
+  const h=document.createElement('div');h.className='tag';h.style.cssText='margin:12px 0 2px;letter-spacing:2px';h.textContent=label;L.append(h);
+  let prev=true;
+  MISSIONS.forEach((m,i)=>{if(m.kind!==kind)return;const cleared=!!(pr.s&&pr.s[i]);const lock=!prev&&!cleared;
+   const r=document.createElement('div');r.className='mrow'+(lock?' lock':'');
+   r.innerHTML='<span class="no">'+(lock?'🔒':(cleared?'✓':'•'))+'</span><span><b>'+m.name+'</b><small>'+m.place+' · '+m.tag+'</small></span><span class="st">'+(cleared?'cleared':'')+'</span>';
+   if(!lock)r.onclick=()=>openBrief(i);L.append(r);prev=cleared;});
+ });
 }
 function openBrief(i){const m=MISSIONS[i];$('bTag').textContent=m.tag;$('bName').textContent=m.name;$('bText').textContent=m.text;
  const o=$('bObj');o.innerHTML='';const items=[];if(m.air)items.push('Destroy '+m.air+' aircraft');if(m.ground)items.push('Destroy '+m.ground+' ground targets');if(m.time)items.push('Finish within '+m.time+'s');items.push('Don\'t get shot down');
@@ -300,10 +333,10 @@ let _briefMi=0;
 $('launch').onclick=()=>start(_briefMi);$('bBack').onclick=()=>{renderMenu();show('menu');};
 $('quit').onclick=()=>{teardown();renderMenu();show('menu');};
 $('ovMenu').onclick=()=>{renderMenu();show('menu');};
-$('ovNext').onclick=()=>{const pr=prog();if(_won&&_briefMi<MISSIONS.length-1){openBrief(_briefMi+1);}else{renderMenu();show('menu');}};
+$('ovNext').onclick=()=>{if(_won){const cur=MISSIONS[_briefMi];let nxt=-1;for(let i=_briefMi+1;i<MISSIONS.length;i++){if(MISSIONS[i].kind===cur.kind){nxt=i;break;}}if(nxt>=0){openBrief(nxt);return;}}renderMenu();show('menu');};
 let _won=false;
 function endMission(win,reason){if(!game||game.state!=='play')return;game.state='done';_won=win;
- const pr=prog();if(win){pr.s=pr.s||{};pr.s[game.mi]=1;pr.u=Math.max(pr.u,Math.min(MISSIONS.length-1,game.mi+1));saveProg(pr);}
+ const pr=prog();if(win){pr.s=pr.s||{};pr.s[game.mi]=1;saveProg(pr);}
  window.score=Math.max(window.score,game.score+(win?1000:0));
  $('ovT').textContent=win?'MISSION COMPLETE':'MISSION FAILED';$('ovT').style.color=win?'var(--good)':'var(--warn)';
  $('ovS').textContent=(win?'Great flying, Razor. ':(reason||'')+' ')+'Score '+game.score+'.';
