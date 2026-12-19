@@ -137,11 +137,11 @@ function initThree(){
 }
 function resize(){W=innerWidth;H=innerHeight;if(R){R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(composer)composer.setSize(W,H);if(bloom&&bloom.setSize)bloom.setSize(W,H);}}
 const ENVS={
- ocean:{sky:['#1a4a8a','#5aa0d8','#bfe0f0'],ground:0x184a6a,grid:0x2a6a8a,fog:0x9fc0e0,fogD:0.00028,mtn:0x3a4a5a,mtnN:24,cloud:0.55,sun:0xfff2d0},
- desert:{sky:['#7a5a2a','#c9a86a','#e8d2a0'],ground:0xb09050,grid:0xc4a460,fog:0xd8c89a,fogD:0.00042,mtn:0x9a7a4a,mtnN:48,cloud:0.2,sun:0xfff0c0},
- arctic:{sky:['#3a5a8a','#a9c8dc','#eaf2fa'],ground:0xd8e6f0,grid:0xbcd0e0,fog:0xcfe0ea,fogD:0.00042,mtn:0xcfe0ea,mtnN:46,cloud:0.7,sun:0xffffff},
- forest:{sky:['#245a8a','#6aa0c8','#cfe0ea'],ground:0x264e32,grid:0x356a46,fog:0x9fc0b0,fogD:0.0003,mtn:0x33402f,mtnN:58,cloud:0.5,sun:0xfff2d0},
- night:{sky:['#05081a','#0e1838','#20306a'],ground:0x0c1626,grid:0x1a2a48,fog:0x0e1838,fogD:0.00045,mtn:0x0a1420,mtnN:40,cloud:0.25,sun:0x7a8ac0}
+ ocean:{sky:['#1a4a8a','#5aa0d8','#c4e2f2'],ground:0x11405e,g2:0x2e79a0,fog:0xb2d4ea,fogD:0.00026,mtn:0x33505f,mtnN:26,cloud:0.55,sun:0xfff2d0,amp:60},
+ desert:{sky:['#8a6a36','#caa86c','#ecddb6'],ground:0xa07d46,g2:0xe0c488,fog:0xe2d2a6,fogD:0.00040,mtn:0x87693d,mtnN:40,cloud:0.22,sun:0xfff0c0,amp:440},
+ arctic:{sky:['#3a5a8a','#a9c8dc','#eef5fc'],ground:0xccdeee,g2:0xf4faff,fog:0xdfeaf4,fogD:0.00040,mtn:0xbad2e3,mtnN:38,cloud:0.7,sun:0xffffff,amp:330},
+ forest:{sky:['#245a8a','#6aa0c8','#d2e8ec'],ground:0x1f482c,g2:0x4a8552,fog:0xaccab7,fogD:0.00030,mtn:0x2a3d26,mtnN:46,cloud:0.5,sun:0xfff2d0,amp:370},
+ night:{sky:['#05081a','#0e1838','#26387e'],ground:0x091322,g2:0x1c3258,fog:0x111d3e,fogD:0.00044,mtn:0x0a1622,mtnN:34,cloud:0.3,sun:0x8a9ad0,amp:250}
 };
 const WEATHER={
  clear:{name:'Clear Skies',fog:0.6,dark:1.0,cloud:0.8,cloudN:0.7,sun:1.2,rain:0,storm:0,turb:0,vis:1},
@@ -160,13 +160,34 @@ function ensureRain(){if(rainPts)return;const N=1500,pos=new Float32Array(N*6);
 function updateRain(dt,p){if(!rainPts||rainI<=0)return;rainPts.position.set(p.pos.x,p.pos.y,p.pos.z);const a=rainGeo.attributes.position.array,spd=1000*dt;
  for(let i=0;i<a.length;i+=6){a[i+1]-=spd;a[i+4]-=spd;if(a[i+1]<-300){a[i+1]+=1400;a[i+4]+=1400;}}rainGeo.attributes.position.needsUpdate=true;}
 function skyTex(cols){const c=document.createElement('canvas');c.width=8;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,cols[0]);g.addColorStop(0.5,cols[1]);g.addColorStop(1,cols[2]);x.fillStyle=g;x.fillRect(0,0,8,256);return new THREE.CanvasTexture(c);}
+function terrainMesh(e,ocean){const S=40000,N=58,geo=new THREE.PlaneGeometry(S,S,N,N),pos=geo.attributes.position;
+ const c1=new THREE.Color(e.ground),c2=new THREE.Color(e.g2),cols=new Float32Array(pos.count*3),tmp=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);
+  const n=Math.sin(x*0.00035)*Math.cos(y*0.00041)+0.5*Math.sin(x*0.0009+1.3)*Math.sin(y*0.0007)+0.25*Math.sin(x*0.0021+y*0.0017);
+  let h=(n*0.5+0.5)*e.amp;h*=Math.min(1,Math.hypot(x,y)/6000);pos.setZ(i,h);
+  const t=clamp(Math.min(1,h/Math.max(1,e.amp))*0.9+(Math.random()-0.5)*0.22,0,1);tmp.copy(c1).lerp(c2,t);
+  cols[i*3]=tmp.r;cols[i*3+1]=tmp.g;cols[i*3+2]=tmp.b;}
+ geo.setAttribute('color',new THREE.BufferAttribute(cols,3));geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:ocean?0.6:1,metalness:ocean?0.25:0,flatShading:true}));
+ mesh.rotation.x=-Math.PI/2;return mesh;}
+function mountainField(e,g){const rings=[[e.mtnN,7000,14000,350,850,400,1500],[26,15000,21000,700,1500,1000,3000]];
+ for(const r of rings){for(let i=0;i<r[0];i++){const h=rand(r[5],r[6]),a=rand(0,TAU),d=rand(r[1],r[2]);
+  const m=new THREE.Mesh(new THREE.ConeGeometry(rand(r[3],r[4]),h,5),new THREE.MeshStandardMaterial({color:e.mtn,flatShading:true,roughness:1}));
+  m.position.set(Math.cos(a)*d,h/2,Math.sin(a)*d);m.rotation.y=rand(0,6);g.add(m);}}}
+function cloudField(e,w,g){const n=Math.round(15*w.cloudN),op=Math.min(0.9,e.cloud*w.cloud),col=w.dark<0.72?0x9aa2ae:0xfbfdff,flat=(w.storm||w.rain)?0.5:0.34;
+ for(let i=0;i<n;i++){const cx=rand(-16000,16000),cy=rand(900,2800),cz=rand(-16000,16000),puffs=3+((Math.random()*4)|0);
+  for(let j=0;j<puffs;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(rand(260,620),7,6),new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:op,roughness:1,depthWrite:false}));
+   c.position.set(cx+rand(-520,520),cy+rand(-120,120),cz+rand(-520,520));c.scale.y=flat;g.add(c);clouds.push(c);}}}
+function sunGlow(g){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
+ gr.addColorStop(0,'rgba(255,246,222,0.95)');gr.addColorStop(0.3,'rgba(255,232,192,0.5)');gr.addColorStop(1,'rgba(255,232,192,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+ const d=sun.position.clone().normalize().multiplyScalar(9000);sp.position.copy(d);sp.position.y=Math.max(sp.position.y,1600);sp.scale.set(4600,4600,1);g.add(sp);}
 function buildWorld(key,wxKey){const e=ENVS[key]||ENVS.ocean;const w=WEATHER[wxKey]||WEATHER.clear;if(worldGroup)scene.remove(worldGroup);worldGroup=new THREE.Group();clouds=[];
  scene.background=skyTex(e.sky.map(c=>darkHex(c,w.dark)));scene.fog=new THREE.FogExp2(e.fog,e.fogD*w.fog);if(sun){sun.color.set(e.sun);sun.intensity=1.2*w.sun;}
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000,1,1),new THREE.MeshStandardMaterial({color:e.ground,roughness:1}));ground.rotation.x=-Math.PI/2;worldGroup.add(ground);
- const grid=new THREE.GridHelper(40000,120,e.grid,e.grid);grid.position.y=1;worldGroup.add(grid);
- for(let i=0;i<e.mtnN;i++){const h=rand(300,1200);const m=new THREE.Mesh(new THREE.ConeGeometry(rand(300,800),h,5),new THREE.MeshStandardMaterial({color:e.mtn,flatShading:true,roughness:1}));let x,z,tr=0;do{x=rand(-18000,18000);z=rand(-18000,18000);tr++;}while(Math.hypot(x,z)<3000&&tr<8);m.position.set(x,h/2,z);m.rotation.y=rand(0,6);worldGroup.add(m);}
- const cn=Math.round(40*w.cloudN),copac=Math.min(0.96,e.cloud*w.cloud),clow=(w.storm||w.rain)?0.6:0.42,ccol=w.dark<0.72?0x9098a4:0xffffff;
- for(let i=0;i<cn;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rand(220,560),8,6),new THREE.MeshStandardMaterial({color:ccol,transparent:true,opacity:copac,roughness:1}));c.position.set(rand(-16000,16000),rand(800,2600),rand(-16000,16000));c.scale.y=clow;worldGroup.add(c);clouds.push(c);}
+ worldGroup.add(terrainMesh(e,key==='ocean'));
+ mountainField(e,worldGroup);
+ cloudField(e,w,worldGroup);
+ if(w.sun>0.55)sunGlow(worldGroup);
  scene.add(worldGroup);
  ensureRain();rainI=w.rain?(w.storm?1.0:0.7):0;rainPts.visible=rainI>0;rainPts.material.opacity=0.55*rainI;rainPts.material.color.set(w.storm?0xaebfd8:0xc6d8ee);
  curStorm=!!w.storm;game&&(game.turb=w.turb,game.vis=w.vis);}
