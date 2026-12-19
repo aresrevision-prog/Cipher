@@ -193,22 +193,32 @@ function buildWorld(key,wxKey){const e=ENVS[key]||ENVS.ocean;const w=WEATHER[wxK
  curStorm=!!w.storm;game&&(game.turb=w.turb,game.vis=w.vis);}
 
 function makeAircraft(type,enemy){const g=new THREE.Group();
- const col=type==='b2'?0x2a2e36:(enemy?0x8a3a34:0x98a6bc);
- const M=new THREE.MeshStandardMaterial({color:col,metalness:.55,roughness:.45,flatShading:true});
- const G=new THREE.MeshStandardMaterial({color:0x0a1826,metalness:.3,roughness:.15});
+ const col=type==='b2'?0x24282f:(enemy?0x7a3630:0x66727f);
+ const M=new THREE.MeshStandardMaterial({color:col,metalness:.5,roughness:.5,flatShading:true});
+ const DK=new THREE.MeshStandardMaterial({color:0x14181f,metalness:.3,roughness:.6,flatShading:true});
+ const G=new THREE.MeshStandardMaterial({color:0x0a1826,metalness:.35,roughness:.15});
  const abG=new THREE.Group();g.add(abG);g.userData.ab=abG;
  function burner(x){const a=new THREE.Mesh(new THREE.ConeGeometry(0.6,3.4,8),new THREE.MeshBasicMaterial({color:enemy?0xff7a3a:0x7ad0ff,transparent:true,opacity:.9}));a.rotation.x=-Math.PI/2;a.position.set(x||0,0,-7.4);abG.add(a);}
- function box(w,h,d,x,y,z,ry,rz){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
- if(type==='b2'){box(10,1.0,13,0,0,-1,0,0);for(const s of[1,-1]){box(20,0.8,8,s*12,0,0.5,s*-0.5,0);box(12,0.7,5,s*20,0,-3.5,s*-0.7,0);}const h=new THREE.Mesh(new THREE.SphereGeometry(2.4,10,8),M);h.scale.set(1.6,0.5,2.2);h.position.set(0,0.9,2.5);g.add(h);g.userData.big=true;return g;}
- const fus=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.45,11,8),M);fus.rotation.x=Math.PI/2;fus.scale.x=1.25;g.add(fus);
- const nose=new THREE.Mesh(new THREE.ConeGeometry(0.85,6,6),M);nose.rotation.x=-Math.PI/2;nose.scale.set(1.25,0.8,1);nose.position.z=8;g.add(nose);
- const cp=new THREE.Mesh(new THREE.SphereGeometry(0.8,10,8),G);cp.scale.set(0.95,0.7,1.9);cp.position.set(0,0.6,3.2);g.add(cp);
+ function box(w,h,d,x,y,z,ry,rz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||M);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+ if(type==='b2'){box(10,1.0,13,0,0,-1,0,0);for(const s of[1,-1]){box(20,0.8,8,s*12,0,0.5,s*-0.5,0);box(12,0.7,5,s*20,0,-3.5,s*-0.7,0);}
+  const cp=new THREE.Mesh(new THREE.ConeGeometry(1.2,0.9,4),G);cp.rotation.y=Math.PI/4;cp.scale.set(1,1,1.7);cp.position.set(0,0.7,3.0);g.add(cp);
+  for(const s of[1,-1])box(2.1,0.55,2.6,s*2.7,0.6,2.2,0,0,DK);
+  g.userData.big=true;return g;}
+ // flattened blended-wing-body fuselage
+ const fus=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.45,11,8),M);fus.rotation.x=Math.PI/2;fus.scale.set(1.4,0.72,1);g.add(fus);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(0.85,6,6),M);nose.rotation.x=-Math.PI/2;nose.scale.set(1.4,0.78,1);nose.position.z=8;g.add(nose);
+ const cp=new THREE.Mesh(new THREE.SphereGeometry(0.8,10,8),G);cp.scale.set(0.9,0.6,1.9);cp.position.set(0,0.5,3.3);g.add(cp);
  burner(0);
- if(type==='f47'){for(const s of[1,-1]){box(11,0.3,5,s*4.5,0.3,-2,s*0.6,s*0.18);box(5,0.25,1.8,s*2.2,0.1,4.4,s*0.3,s*0.1);}}
+ if(type==='f47'){for(const s of[1,-1])box(11,0.3,5,s*4.5,0.25,-2,s*0.6,s*0.18);} // blended delta, no canards
  else if(type==='drone'){for(const s of[1,-1])box(7,0.25,4,s*3,0,-0.5,s*0.5,0);}
- else{for(const s of[1,-1]){box(12,0.3,5,s*5,0,-0.5,s*0.45,s*0.05);box(5,0.3,2.4,s*2.2,0,-5,s*0.3,0);const t=new THREE.Mesh(new THREE.BoxGeometry(0.3,3,2.6),M);t.position.set(s*1.4,1.3,-5);t.rotation.z=s*0.35;g.add(t);}}
+ else{for(const s of[1,-1]){box(12,0.3,5,s*5,0,-0.5,s*0.45,s*0.05);box(5,0.3,2.4,s*2.2,0,-5,s*0.3,0);const t=new THREE.Mesh(new THREE.BoxGeometry(0.3,3,2.6),M);t.position.set(s*1.4,1.3,-5);t.rotation.z=s*0.35;g.add(t);
+   const ib=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.9,2.2),DK);ib.position.set(s*1.05,-0.1,2.2);g.add(ib);}}
+ nozzleHub(g,type==='f47'?0.55:0.5);
  if(!enemy){const pl=new THREE.PointLight(0x7ad0ff,0.8,70);pl.position.z=-8;g.add(pl);}
  return g;}
+function nozzleHub(g,sx){const DK=new THREE.MeshStandardMaterial({color:0x101319,metalness:.3,roughness:.5,flatShading:true});
+ for(const s of[1,-1]){const n=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.46,1.3,10),DK);n.rotation.x=Math.PI/2;n.position.set(s*sx,0,-6.9);g.add(n);
+  const dk=new THREE.Mesh(new THREE.CircleGeometry(0.36,10),new THREE.MeshBasicMaterial({color:0x05070a}));dk.position.set(s*sx,0,-7.55);dk.rotation.y=Math.PI;g.add(dk);}}
 
 /* ---------- state ---------- */
 function fwdVec(yaw,pitch){return V3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));}
