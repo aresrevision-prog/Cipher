@@ -123,17 +123,18 @@ const MISSIONS=[
 ];
 
 /* ---------- three ---------- */
-let R,scene,cam,sun,W=0,H=0,composer=null,bloom=null,game=null,lastTs=0,clouds=[],worldGroup=null;
+let R,scene,cam,sun,W=0,H=0,composer=null,bloom=null,game=null,lastTs=0,clouds=[],worldGroup=null,hemi=null;
 let rainPts=null,rainGeo=null,rainI=0,curStorm=false,wxFlash=0;
 function initThree(){
  R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
  scene=new THREE.Scene();
  cam=new THREE.PerspectiveCamera(66,1,1,12000);
- scene.add(new THREE.HemisphereLight(0xbfe0ff,0x24402a,0.95));
+ hemi=new THREE.HemisphereLight(0xbfe0ff,0x24402a,0.95);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xfff2d0,1.2);sun.position.set(800,900,400);scene.add(sun);
+ const fill=new THREE.DirectionalLight(0x9fc0ff,0.35);fill.position.set(-700,350,-500);scene.add(fill);
  buildWorld('ocean');
  resize();addEventListener('resize',resize);
- try{if(THREE.EffectComposer){composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),0.7,0.8,0.85);composer.addPass(bloom);composer.setSize(W,H);}}catch(e){composer=null;}
+ try{if(THREE.EffectComposer){composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),0.95,0.7,0.78);composer.addPass(bloom);composer.setSize(W,H);}}catch(e){composer=null;}
 }
 function resize(){W=innerWidth;H=innerHeight;if(R){R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(composer)composer.setSize(W,H);if(bloom&&bloom.setSize)bloom.setSize(W,H);}}
 const ENVS={
@@ -184,6 +185,7 @@ function sunGlow(g){const cv=document.createElement('canvas');cv.width=cv.height
  const d=sun.position.clone().normalize().multiplyScalar(9000);sp.position.copy(d);sp.position.y=Math.max(sp.position.y,1600);sp.scale.set(4600,4600,1);g.add(sp);}
 function buildWorld(key,wxKey){const e=ENVS[key]||ENVS.ocean;const w=WEATHER[wxKey]||WEATHER.clear;if(worldGroup)scene.remove(worldGroup);worldGroup=new THREE.Group();clouds=[];
  scene.background=skyTex(e.sky.map(c=>darkHex(c,w.dark)));scene.fog=new THREE.FogExp2(e.fog,e.fogD*w.fog);if(sun){sun.color.set(e.sun);sun.intensity=1.2*w.sun;}
+ if(hemi){hemi.color.set(e.sky[1]);hemi.groundColor.set(e.ground);hemi.intensity=0.65+0.45*w.dark;}
  worldGroup.add(terrainMesh(e,key==='ocean'));
  mountainField(e,worldGroup);
  cloudField(e,w,worldGroup);
@@ -265,8 +267,11 @@ function fireMissile(){const p=game.p;if(p.mis<=0||p.misCd>0)return;p.mis--;p.mi
  const f=fwdVec(p.yaw,p.pitch);const m={pos:p.pos.clone().addScaledVector(f,10),vel:f.clone().multiplyScalar(p.speed+200),target:game.lock,life:7,fromP:true,obj:new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,4,6),new THREE.MeshBasicMaterial({color:0xffe08a}))};
  m.obj.rotation.x=Math.PI/2;scene.add(m.obj);game.missiles.push(m);SFXbeep();}
 function enemyMissile(e){const p=game.p;const dir=p.pos.clone().sub(e.pos).normalize();const m={pos:e.pos.clone().addScaledVector(dir,14),vel:dir.multiplyScalar(420),target:p,life:6,fromP:false,obj:new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,4,6),new THREE.MeshBasicMaterial({color:0xff5a3a}))};m.obj.rotation.x=Math.PI/2;scene.add(m.obj);game.missiles.push(m);game.warn=2.2;}
-function boom(pos,big2){for(let i=0;i<(big2?30:16);i++){game.parts.push({pos:pos.clone(),vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(rand(40,big2?260:150)),life:rand(.5,1.1),r:rand(2,big2?10:6),col:i%3?0xffaa3a:0xff5a2a});}
- const fl=new THREE.Mesh(new THREE.SphereGeometry(big2?40:20,12,10),new THREE.MeshBasicMaterial({color:0xffd080,transparent:true,opacity:.9}));fl.position.copy(pos);scene.add(fl);game.fx.push({mesh:fl,t:0,life:.4,r0:big2?40:20});game.shake=Math.max(game.shake,big2?0.8:0.4);}
+function boom(pos,big2){const nP=big2?46:22;for(let i=0;i<nP;i++){if(game.parts.length>590)break;game.parts.push({pos:pos.clone(),vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(rand(40,big2?310:175)),life:rand(.5,1.3),r:rand(2,big2?12:7),col:i%3?0xffaa3a:0xff4a1a});}
+ const fl=new THREE.Mesh(new THREE.SphereGeometry(big2?48:24,12,10),new THREE.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.95}));fl.position.copy(pos);scene.add(fl);game.fx.push({mesh:fl,t:0,life:.45});
+ const rg=new THREE.Mesh(new THREE.RingGeometry(big2?10:5,big2?15:8,24),new THREE.MeshBasicMaterial({color:0xffd080,transparent:true,opacity:.8,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));rg.position.copy(pos);if(cam)rg.lookAt(cam.position);scene.add(rg);game.fx.push({mesh:rg,t:0,life:big2?.6:.42,ring:1});
+ const el=new THREE.PointLight(0xffa040,big2?5:3,big2?1300:700);el.position.copy(pos);scene.add(el);game.fx.push({mesh:el,t:0,life:.35,light:(big2?5:3)});
+ game.shake=Math.max(game.shake,big2?0.85:0.42);}
 function SFXbeep(){}
 
 /* ---------- loop ---------- */
@@ -286,6 +291,7 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  if(p.pos.y<40){p.pos.y=40;p.pitch=Math.max(p.pitch,0.1);hurtP(30*dt*0+8,true);} // ground scrape
  // orient model
  orient(p.obj,p.pos,f,p.roll);if(p.obj.userData.ab)p.obj.userData.ab.scale.z=boost?2.2:1;
+ if(boost&&game.parts.length<560){const bp=p.pos.clone().addScaledVector(f,-9);game.parts.push({pos:bp,vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(6),life:.4,r:rand(3,6),col:0x7ad0ff});}
  // guns
  const firing=keys['Space']||btn.gun;
  if(firing){p.gunHeat=Math.min(1,p.gunHeat+dt);tracer(p,f);for(const e of game.enemies){if(e.dead)continue;const to=e.pos.clone().sub(p.pos);const d=to.length();if(d<900){to.normalize();if(to.dot(f)>0.995){damage(e,60*dt);}}}}
@@ -302,6 +308,7 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  for(const mo of game.missiles){mo.life-=dt;
    if(mo.target&&!mo.target.dead){const want=mo.target.pos.clone().sub(mo.pos).normalize();const cur=mo.vel.clone().normalize();const steer=cur.lerp(want,dt*2.2).normalize();mo.vel.copy(steer.multiplyScalar(mo.vel.length()));}
    mo.pos.addScaledVector(mo.vel,dt);mo.obj.position.copy(mo.pos);mo.obj.lookAt(mo.pos.clone().add(mo.vel));
+   if(game.parts.length<570){game.parts.push({pos:mo.pos.clone(),vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(7),life:rand(.3,.55),r:rand(2,4),col:mo.fromP?0xffd060:0xff6038});}
    // hit test
    if(mo.fromP){for(const e of game.enemies){if(e.dead)continue;if(mo.pos.distanceTo(e.pos)<(e.bomber?95:e.air?55:90)){damage(e,40);boom(mo.pos,false);mo.life=0;break;}}}
    else{if(mo.pos.distanceTo(p.pos)<60){hurtP(26);boom(mo.pos,false);mo.life=0;}}
@@ -310,7 +317,9 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  // parts/fx
  for(const pt of game.parts){pt.t=(pt.t||0)+dt;pt.pos.addScaledVector(pt.vel,dt);pt.vel.multiplyScalar(0.96);}
  game.parts=game.parts.filter(pt=>pt.t<pt.life);
- for(const fx of game.fx){fx.t+=dt;fx.mesh.scale.setScalar(1+fx.t/fx.life*2.5);fx.mesh.material.opacity=0.9*(1-fx.t/fx.life);}
+ for(const fx of game.fx){fx.t+=dt;const k=fx.t/fx.life;
+  if(fx.light!==undefined){fx.mesh.intensity=fx.light*(1-k)*(1-k);}
+  else{fx.mesh.scale.setScalar(1+k*(fx.ring?6.5:2.5));if(fx.mesh.material)fx.mesh.material.opacity=0.9*(1-k);}}
  game.fx=game.fx.filter(fx=>{if(fx.t>=fx.life){scene.remove(fx.mesh);return false;}return true;});
  // spawn remaining air gradually
  if((game.fightersLeft+game.bombersLeft)>0&&game.enemies.filter(e=>e.air&&!e.dead).length<3){spawnOne();}
@@ -361,9 +370,9 @@ function render(){const p=game.p,f=fwdVec(p.yaw,p.pitch);
 }
 // lightweight particle rendering via shared geometry
 let partPts=null,partGeo=null;
-function ensureParts(){if(partPts)return;partGeo=new THREE.BufferGeometry();partGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(900),3));partGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(900),3));partPts=new THREE.Points(partGeo,new THREE.PointsMaterial({size:14,vertexColors:true,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));partPts.frustumCulled=false;scene.add(partPts);}
-function syncParts(){ensureParts();const pos=partGeo.attributes.position.array,col=partGeo.attributes.color.array,n=Math.min(300,game.parts.length);
- for(let i=0;i<300;i++){if(i<n){const pt=game.parts[i];pos[i*3]=pt.pos.x;pos[i*3+1]=pt.pos.y;pos[i*3+2]=pt.pos.z;const c=new THREE.Color(pt.col);const f=1-pt.t/pt.life;col[i*3]=c.r*f;col[i*3+1]=c.g*f;col[i*3+2]=c.b*f;}else{pos[i*3+1]=-99999;}}
+function ensureParts(){if(partPts)return;partGeo=new THREE.BufferGeometry();partGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(1800),3));partGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(1800),3));partPts=new THREE.Points(partGeo,new THREE.PointsMaterial({size:16,vertexColors:true,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));partPts.frustumCulled=false;scene.add(partPts);}
+function syncParts(){ensureParts();const pos=partGeo.attributes.position.array,col=partGeo.attributes.color.array,n=Math.min(600,game.parts.length);
+ for(let i=0;i<600;i++){if(i<n){const pt=game.parts[i];pos[i*3]=pt.pos.x;pos[i*3+1]=pt.pos.y;pos[i*3+2]=pt.pos.z;const c=new THREE.Color(pt.col);const f=1-pt.t/pt.life;col[i*3]=c.r*f;col[i*3+1]=c.g*f;col[i*3+2]=c.b*f;}else{pos[i*3+1]=-99999;}}
  partGeo.attributes.position.needsUpdate=true;partGeo.attributes.color.needsUpdate=true;}
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/1000)||0;lastTs=ts;if(game&&game.state==='play'){step(dt);updateRain(dt,game.p);
   if(curStorm&&Math.random()<0.010)wxFlash=1+Math.random();wxFlash*=0.80;if(wxFlash<0.01)wxFlash=0;R.toneMappingExposure=1.1+wxFlash*0.9;
