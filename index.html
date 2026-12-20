@@ -955,7 +955,7 @@ async function admCheck(){
 async function wipe(num){
   const ib=await db.collection('inbox/'+num+'/from').get();
   await Promise.all(ib.docs.map(d=>db.doc('inbox/'+num+'/from/'+d.id).delete()));
-  await db.doc('accounts/'+num).delete();await db.doc('numbers/'+num).delete();
+  await db.doc('gsave/'+num).delete();await db.doc('accounts/'+num).delete();await db.doc('numbers/'+num).delete();
 }
 async function openAdminFlat(){
   if(!me||me.num!==ADMIN)return;
@@ -1979,6 +1979,11 @@ addEventListener('keydown',e=>{if(!clipper)return;if(e.key!=='c'&&e.key!=='C')re
 $('gsBack').onclick=()=>{disarmClip();$('gshell').classList.add('hide');$('gsFrame').src='about:blank';curGame=null;if(unsubLB){unsubLB();unsubLB=null}if($('app')&&$('app').dataset.sec==='games')renderSideCtx('games')};
 if($('gsLB'))$('gsLB').onclick=()=>openLeaderboard(curGame);
 window.addEventListener('message',e=>{const d=e&&e.data;if(d&&(d.type==='cipherScore'||d.type==='cipher-score')&&curGame)submitScore(curGame,d.score)});
+// Skyfire 2024 keeps its stars in the player's account (gsave/<number>), so they follow you to any device
+window.addEventListener('message',async e=>{const d=e&&e.data,w=$('gsFrame').contentWindow;if(!d||!me||e.origin!==location.origin||!w||e.source!==w)return;
+  const num=me.num,send=m=>{try{w.postMessage(m,location.origin)}catch(x){}},ref=db.doc('gsave/'+num),cur=async()=>{const c=await ref.get();return(c.exists&&c.data().sf2024)||{}};
+  if(d.type==='sf-ready'){send({type:'sf-acct',num});try{send({type:'sf-load',num,s:await cur()})}catch(x){send({type:'sf-saved',num,ok:false})}}
+  else if(d.type==='sf-save'&&d.num===num&&d.s&&typeof d.s==='object'){try{const o={...await cur()};for(let i=0;i<200;i++){const v=Math.min(3,Math.floor(+d.s[i])||0);if(v>(+o[i]||0))o[i]=v}await ref.set({sf2024:o,t:Date.now()});send({type:'sf-saved',num,ok:true})}catch(x){send({type:'sf-saved',num,ok:false})}}});
 $('gAdd').onclick=openAddGame;
 if($('gSearch'))$('gSearch').oninput=e=>{gQuery=e.target.value.trim().toLowerCase();renderGames()};
 /* ---------- Cipher Announcements (global broadcast) ---------- */
