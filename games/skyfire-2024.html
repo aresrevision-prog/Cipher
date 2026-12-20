@@ -19,6 +19,7 @@ h1{font:800 clamp(50px,9vw,104px)/.88 var(--hd);margin:.06em 0 .16em;color:var(-
 .btn{font:700 21px var(--hd);background:var(--gold);color:#1a1202;border:0;border-radius:6px;padding:9px 30px;min-height:48px;cursor:pointer;transition:filter .15s,transform .1s}
 .btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(2px)}.btn.ghost{background:rgba(10,19,32,.6);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(238,244,250,.45);margin-left:8px}
 .btn:focus-visible,.mrow:focus-visible,.rbtn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#gfxErr{display:flex;align-items:center;gap:14px;background:rgba(120,18,26,.85);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:15px}#gfxErr[hidden]{display:none}#gfxErr .rbtn{flex:none}
 .prog{display:flex;align-items:center;gap:14px;margin:0 0 12px;font:600 16px var(--hd);color:var(--ink)}.prog i{flex:0 1 220px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.prog i b{display:block;height:100%;background:var(--gold)}
 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:8px;margin:0 0 18px}.mh{grid-column:1/-1;font:700 18px var(--hd);color:var(--gold);margin:10px 0 0}
 .mrow{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;background:rgba(10,19,32,.78);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:58px;cursor:pointer;transition:background .15s,border-color .15s}
@@ -75,6 +76,7 @@ details summary{cursor:pointer;color:var(--gold);font:700 18px var(--hd);min-hei
 <div class="scr on" id="menu"><div class="card">
 <div class="kick">Carrier air wing, winter 2024</div><h1>Skyfire <em>2024</em></h1>
 <p class="sub">You are Razor, flying the F-47 off the carrier deck. Fourteen sorties from Iceland to the Pacific: guard the fleet, then take the fight to them.</p>
+<div id="gfxErr" hidden><span></span><button class="rbtn" onclick="location.reload()">Reload</button></div>
 <div class="prog" id="prog"></div>
 <div class="mlist" id="mlist"></div>
 <details open><summary>Settings</summary><div id="mOpts"><div id="opts">
@@ -581,7 +583,7 @@ function renderMenu(){const pr=prog(),L=$('mlist'),tot=Object.values(pr.s||{}).r
    r.innerHTML='<span class="no">'+n+'</span><span><b>'+m.name+'</b><small>'+(lock?'Finish the mission before':m.place+' · '+m.tag)+'</small></span><span class="st">'+starS(st)+'</span>';
    if(!lock){r.onclick=()=>openBrief(i);r.tabIndex=0;r.setAttribute('role','button');r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBrief(i);}};}L.append(r);prev=!!st;});});}
 const WXT={clear:'Clear skies, good visibility',cloudy:'Scattered cloud',overcast:'Overcast, shorter lock range',rain:'Rain and gusts, shorter lock range',storm:'Thunderstorm: heavy turbulence, short lock range',fog:'Heavy fog: very short lock range, trust the radar'};
-function openBrief(i){const m=MISSIONS[i],wx=pickWeather(i,m);$('bTag').textContent=m.tag+', '+m.place;$('bName').textContent=m.name;$('bText').textContent=m.text;const o=$('bObj');o.innerHTML='';const it=[];if(m.air)it.push('Shoot down '+m.air+' fighters and drones');if(m.bomb)it.push('Intercept '+m.bomb+' B-2 bombers');if(m.ground)it.push('Destroy '+m.ground+' surface targets'+(m.sam?', '+m.sam+' with missiles':''));if(m.time)it.push('Finish within '+(m.time/60|0)+':'+String(m.time%60).padStart(2,'0'));it.push(m.fast?'Expect an enemy ace':'Bring your flight home');it.forEach(t=>{const l=document.createElement('li');l.textContent=t;o.append(l);});const w=document.createElement('li');w.className='wx';w.textContent=WXT[wx];o.append(w);
+function openBrief(i){if(!glOK){$('menu').scrollTop=0;return;}const m=MISSIONS[i],wx=pickWeather(i,m);$('bTag').textContent=m.tag+', '+m.place;$('bName').textContent=m.name;$('bText').textContent=m.text;const o=$('bObj');o.innerHTML='';const it=[];if(m.air)it.push('Shoot down '+m.air+' fighters and drones');if(m.bomb)it.push('Intercept '+m.bomb+' B-2 bombers');if(m.ground)it.push('Destroy '+m.ground+' surface targets'+(m.sam?', '+m.sam+' with missiles':''));if(m.time)it.push('Finish within '+(m.time/60|0)+':'+String(m.time%60).padStart(2,'0'));it.push(m.fast?'Expect an enemy ace':'Bring your flight home');it.forEach(t=>{const l=document.createElement('li');l.textContent=t;o.append(l);});const w=document.createElement('li');w.className='wx';w.textContent=WXT[wx];o.append(w);
  game=null;_briefMi=i;show('brief');setTimeout(()=>{if(!game&&_briefMi===i)buildWorld(m.env,wx,cityOf(i),m.gold);},40);
  if(AC){voLoad();if(musOn){const w=suiteFor(m,wx);mxLoad(w+'-base').catch(()=>{});mxLoad(w+'-combat').catch(()=>{});MXX.forEach(k=>mxLoad(w+'-'+k).catch(()=>{}));}}}
 let _briefMi=0;
@@ -680,7 +682,10 @@ $('bFlr').addEventListener('pointerdown',e=>{e.preventDefault();dropFlares();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
 optUI();
 
-CTLG.gfx=CTL.gfx;initThree();renderMenu();requestAnimationFrame(loop);
+CTLG.gfx=CTL.gfx;renderMenu(); // the mission list must show even if 3D cannot start
+let glOK=false;function glFail(t){glOK=false;$('gfxErr').hidden=false;$('gfxErr').firstChild.textContent=t;}
+try{if(!window.THREE)throw new Error('lib');initThree();glOK=true;requestAnimationFrame(loop);}catch(e){console.error(e);glFail(window.THREE?'This browser has 3D graphics turned off, so missions cannot start. Turn on “Use graphics acceleration” in your browser settings, restart the browser, then reload.':'The 3D engine did not load. Check your connection, then reload.');}
+$('cv').addEventListener('webglcontextlost',e=>{e.preventDefault();if(game){teardown();renderMenu();}voClear();stopMusic();show('menu');glFail('The graphics crashed, which usually means the device ran out of memory. Close some tabs, then reload. Your progress is saved.');});
 </script>
 <script>/* cipher-leaderboard auto-report */(function(){var best=0;function num(t){var m=String(t).match(/-?\d[\d,]*/g);if(!m)return null;var v=m.map(function(x){return parseInt(x.replace(/,/g,''),10)}).filter(function(x){return isFinite(x)});return v.length?Math.max.apply(null,v):null}function scan(){var cand=0,found=false;['score','points','streak','best','highScore'].forEach(function(k){var val=window[k];if(typeof val==='number'&&isFinite(val)){found=true;if(val>cand)cand=val}});try{document.querySelectorAll('[id*="score" i],[class*="score" i],[id*="point" i],[class*="point" i],[id*="streak" i],[class*="streak" i]').forEach(function(e){var n=num(e.textContent);if(n!=null){found=true;if(n>cand)cand=n}})}catch(e){}if(found&&cand>best){best=cand;try{parent.postMessage({type:'cipherScore',score:Math.round(best)},'*')}catch(e){}}}setInterval(scan,2000);}())</script>
 </body></html>
