@@ -7,7 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:'DM Sans',system-ui,sans-serif;user-select:none;touch-action:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:auto;z-index:5}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;padding:18px;overflow:auto;z-index:5}
 .scr.on{display:flex}
 .card{width:min(500px,94vw);background:linear-gradient(180deg,#0c1322ee,#111b30ee);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 70px #000a}
 h1{margin:0;font-size:clamp(32px,8vw,56px);font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,var(--acc),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -75,6 +75,7 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 <p class="tag">Carrier Air Wing</p><h1>SKYFIRE 2024</h1>
 <p class="sub" style="margin:10px 0">Modern jet combat — arcade. You're Navy pilot <b>"Razor."</b> Fly sorties against aggressor drones and fighters. Fictional; not a simulator.</p>
 <div class="mlist" id="mlist"></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px"><button class="rbtn" id="musSw">♪ On</button><select id="musMode" class="rbtn" aria-label="Soundtrack"><option value="auto">Soundtrack: matches mission</option><option value="patrol">Always “Razor Flight”</option><option value="strike">Always “Strike Package”</option></select><input id="musVol" type="range" min="0" max="1" step="0.05" aria-label="Music volume" style="flex:1;min-width:110px"></div>
 <div class="foot" id="ctrls"></div>
 </div></div>
 
@@ -267,11 +268,9 @@ const MCHORDS=[[0,3,7,10],[-4,0,3,7],[3,7,10,14],[-2,2,5,9]]; // Am7 Fmaj7 Cmaj7
 function mfreq(s){return 110*Math.pow(2,s/12);}
 function mnote(type,f,t,dur,g,pan,atk){atk=atk||0.03;const o=AC.createOscillator();o.type=type;o.frequency.value=f;const ga=AC.createGain();ga.gain.setValueAtTime(0.0001,t);ga.gain.linearRampToValueAtTime(g,t+atk);ga.gain.exponentialRampToValueAtTime(0.0001,t+dur);let node=ga;if(pan!==undefined&&AC.createStereoPanner){const pp=AC.createStereoPanner();pp.pan.value=pan;ga.connect(pp);node=pp;}o.connect(ga);node.connect(MG);if(MW)node.connect(MW);o.start(t);o.stop(t+dur+0.06);}
 function mperc(t,kick){if(kick){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+0.13);const g=AC.createGain();g.gain.setValueAtTime(0.32,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);o.connect(g);g.connect(MG);o.start(t);o.stop(t+0.22);}else{const n=1024,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const bs=AC.createBufferSource();bs.buffer=buf;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=6500;const g=AC.createGain();g.gain.value=0.04;bs.connect(hp);hp.connect(g);g.connect(MG);bs.start(t);}}
-function startMusic(){if(!musOn)return;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=0.0001;MG.connect(AC.destination);MG.gain.linearRampToValueAtTime(0.26,AC.currentTime+2.2);
-  const dl=AC.createDelay();dl.delayTime.value=0.5;const fb=AC.createGain();fb.gain.value=0.36;const wet=AC.createGain();wet.gain.value=0.34;dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(AC.destination);MW=dl;}
-  AC.resume();musNext=AC.currentTime+0.12;musStep=0;clearInterval(musT);musT=setInterval(msched,25);}catch(e){}}
-function stopMusic(){clearInterval(musT);musT=null;if(AC){try{AC.suspend();}catch(e){}}}
-function toggleMusic(){musOn=!musOn;if(musOn){if(game&&game.state==='play')startMusic();}else stopMusic();const b=$('musBtn');if(b)b.textContent=musOn?'♪ ON':'♪ OFF';radio(musOn?'MUSIC ON':'MUSIC OFF');}
+function synthStart(){try{if(!MG){MG=AC.createGain();MG.gain.value=0.26;MG.connect(MX.out);const dl=AC.createDelay();dl.delayTime.value=0.5;const fb=AC.createGain();fb.gain.value=0.36;const wet=AC.createGain();wet.gain.value=0.34;dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(MG);MW=dl;}
+ musNext=AC.currentTime+0.12;musStep=0;clearInterval(musT);musT=setInterval(msched,25);}catch(e){}}
+function synthStop(){clearInterval(musT);musT=null;}
 function msched(){const look=AC.currentTime+0.25,bpm=76,spb=60/bpm/2;
  while(musNext<look){const st=musStep%16,bar=(musStep/16|0)%4,ch=MCHORDS[bar],root=ch[0];
   // warm pad: soft sine + detuned triangle, slow attack, long sustain
@@ -287,11 +286,45 @@ function msched(){const look=AC.currentTime+0.25,bpm=76,spb=60/bpm/2;
   if(st===6||st===14)mperc(musNext,false);
   musNext+=spb;musStep++;}}
 
+/* ---- soundtrack: original recorded score (games/audio). Flight music is two layers locked to the same bar:
+   "base" always plays, "combat" (drums, guitars, brass, choir) rises when bandits or missiles are close. ---- */
+const MXL={hangar:240/84*24,patrol:240/138*48,strike:240/150*48},MXB={patrol:240/138,strike:240/150},MXP=0.2; // loop lengths, bar lengths, file pre-roll (s)
+const MX={out:null,buf:{},live:[],cur:'',want:'',seq:0,t0:0,hot:false,hotT:0,duck:0,vol:0.8,mode:'auto',synth:false};
+try{const v=JSON.parse(localStorage.getItem('sf2024-music'));if(v){if(v.vol>=0&&v.vol<=1)MX.vol=v.vol;if(v.on===false)musOn=false;if(['auto','patrol','strike'].includes(v.mode))MX.mode=v.mode;}}catch(e){}
+function musSave(){try{localStorage.setItem('sf2024-music',JSON.stringify({vol:MX.vol,on:musOn,mode:MX.mode}));}catch(e){}}
+function mxInit(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();MX.out=AC.createGain();MX.out.gain.value=MX.vol;const c=AC.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=4;c.attack.value=0.01;c.release.value=0.2;MX.out.connect(c);c.connect(AC.destination);}
+ if(AC.state!=='running'&&!document.hidden){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}return true;}
+function mxLoad(n){if(!MX.buf[n]){MX.buf[n]=fetch('audio/'+n+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(a=>new Promise((ok,no)=>{const p=AC.decodeAudioData(a,ok,no);if(p&&p.catch)p.catch(no);}));MX.buf[n].catch(()=>{delete MX.buf[n];});}return MX.buf[n];}
+function mxRamp(g,v,t,d){const p=g.gain;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);}p.linearRampToValueAtTime(v,t+d);}
+function mxFade(d){const t=AC.currentTime;for(const l of MX.live){mxRamp(l.g,0,t,d);try{l.s.stop(t+d+0.05);}catch(e){}}MX.live=[];}
+function mxPlay(buf,loop,t,vol,fade){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;if(loop){s.loop=true;s.loopStart=MXP;s.loopEnd=MXP+loop;}g.gain.setValueAtTime(fade?0:vol,t);if(fade)g.gain.linearRampToValueAtTime(vol,t+fade);s.connect(g);g.connect(MX.out);s.onended=()=>{g.disconnect();};s.start(t,loop?MXP:0);const l={s,g};MX.live.push(l);return l;}
+function suiteFor(m){return MX.mode!=='auto'?MX.mode:(m&&(m.kind==='off'||m.env==='night'))?'strike':'patrol';}
+// what: 'hangar' | 'patrol' | 'strike' | 'victory' | 'lost'
+function score2024(what){MX.want=what;if(!musOn||!mxInit())return;if(MX.cur===what&&MX.live.length)return;const id=++MX.seq;const fl=!!MXB[what];
+ Promise.all((fl?[what+'-base',what+'-combat']:[what]).map(mxLoad)).then(b=>{if(id!==MX.seq||!musOn)return;synthStop();mxFade(what==='hangar'?1.2:0.5);MX.cur=what;const t=MX.t0=AC.currentTime+0.06;
+  if(fl){for(const k of Object.keys(MX.buf))if(MXB[k.split('-')[0]]&&k.indexOf(what)!==0)delete MX.buf[k]; // keep memory low on Chromebooks
+   MX.hot=false;MX.hotT=0;MX.lb=mxPlay(b[0],MXL[what],t,1,0.5);MX.lc=mxPlay(b[1],MXL[what],t,0,0);}
+  else if(what==='hangar')mxPlay(b[0],MXL.hangar,t,0.85,1.2);
+  else{const l=mxPlay(b[0],0,t,1,0);l.s.onended=()=>{l.g.disconnect();if(MX.cur===what&&id===MX.seq){MX.live=[];MX.cur='';if(!game)score2024('hangar');}};}
+ }).catch(()=>{if(id===MX.seq&&fl&&musOn){mxFade(0.4);MX.cur=what;synthStart();}});} // files unreachable: old synth still plays
+function mxTick(dt){if(!MX.live.length||!MXB[MX.cur]||!game)return;const p=game.p;let near=game.warn>0;
+ if(!near)for(const e of game.enemies){if(!e.dead&&e.pos.distanceToSquared(p.pos)<(e.air?1.02e7:6.2e6)){near=true;break;}}
+ if(near)MX.hotT=7;else MX.hotT-=dt;const hot=MX.hotT>0;if(hot===MX.hot)return;MX.hot=hot;
+ const now=AC.currentTime,bl=MXB[MX.cur]/2,at=MX.t0+Math.ceil((now+0.05-MX.t0)/bl)*bl; // change on the half-bar so it always lands in time
+ if(hot){mxRamp(MX.lc.g,1,Math.max(now,at-0.12),0.14);mxRamp(MX.lb.g,0.8,now,0.5);}else{mxRamp(MX.lc.g,0,at,2.5);mxRamp(MX.lb.g,1,at,1.5);}}
+function startMusic(){score2024(suiteFor(game&&game.m));}
+function stopMusic(){MX.seq++;MX.want='';MX.cur='';synthStop();if(AC)mxFade(0.5);}
+function musUI(){const b=$('musBtn'),s=$('musSw');if(b)b.textContent=musOn?'♪ ON':'♪ OFF';if(s)s.textContent=musOn?'♪ On':'♪ Off';}
+function toggleMusic(){musOn=!musOn;if(musOn){if(game&&game.state==='play')startMusic();else score2024('hangar');}else stopMusic();musUI();musSave();if(game)radio(musOn?'MUSIC ON':'MUSIC OFF');}
+function mxWake(){if(!musOn)return;if(!AC){if(!game)score2024('hangar');}else if(AC.state!=='running'&&!document.hidden)mxInit();}
+['pointerdown','keydown','touchend'].forEach(n=>addEventListener(n,mxWake,true));
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(musOn)mxInit();});
+
 /* ---------- input ---------- */
 const keys={};let drag=null;
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(game&&game.state==='play'){if(e.code==='KeyF'||e.code==='Enter')fireMissile();if(e.code==='Digit1')wingCmd('engage');if(e.code==='Digit2')wingCmd('form');if(e.code==='Digit3')wingCmd('cover');}
- if(e.code==='KeyM')toggleMusic();});
+ if(e.code==='KeyM'&&!e.repeat)toggleMusic();});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;drag=null;});
 const cv=$('cv');
 cv.addEventListener('touchstart',e=>{const t=e.touches[0];drag={ox:t.clientX,oy:t.clientY,x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
@@ -425,7 +458,7 @@ function ensureParts(){if(partPts)return;partGeo=new THREE.BufferGeometry();part
 function syncParts(){ensureParts();const pos=partGeo.attributes.position.array,col=partGeo.attributes.color.array,n=Math.min(600,game.parts.length);
  for(let i=0;i<600;i++){if(i<n){const pt=game.parts[i];pos[i*3]=pt.pos.x;pos[i*3+1]=pt.pos.y;pos[i*3+2]=pt.pos.z;const c=new THREE.Color(pt.col);const f=1-pt.t/pt.life;col[i*3]=c.r*f;col[i*3+1]=c.g*f;col[i*3+2]=c.b*f;}else{pos[i*3+1]=-99999;}}
  partGeo.attributes.position.needsUpdate=true;partGeo.attributes.color.needsUpdate=true;}
-function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/1000)||0;lastTs=ts;if(game&&game.state==='play'){step(dt);updateRain(dt,game.p);
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/1000)||0;lastTs=ts;if(game&&game.state==='play'){step(dt);mxTick(dt);updateRain(dt,game.p);
   if(curStorm&&Math.random()<0.010)wxFlash=1+Math.random();wxFlash*=0.80;if(wxFlash<0.01)wxFlash=0;R.toneMappingExposure=1.1+wxFlash*0.9;
   syncParts();render();}}
 
@@ -446,17 +479,19 @@ function openBrief(i){const m=MISSIONS[i];$('bTag').textContent=m.tag+' · '+WEA
  $('bArt').src=(m.bomb?'art/b2.jpg':'art/fighter.jpg');
  const o=$('bObj');o.innerHTML='';const items=[];if(m.air)items.push('Destroy '+m.air+' fighters');if(m.bomb)items.push('Intercept '+m.bomb+' heavy bombers');if(m.ground)items.push('Destroy '+m.ground+' ground targets');if(m.time)items.push('Finish within '+m.time+'s');items.push('Don\'t get shot down');
  items.forEach(t=>{const li=document.createElement('li');li.textContent=t;o.append(li);});
- game=null;_briefMi=i;show('brief');}
+ game=null;_briefMi=i;show('brief');if(musOn&&AC){const w=suiteFor(m);mxLoad(w+'-base').catch(()=>{});mxLoad(w+'-combat').catch(()=>{});}}
 let _briefMi=0;
 $('launch').onclick=()=>start(_briefMi,+($('wing')?$('wing').value:0));$('bBack').onclick=()=>{renderMenu();show('menu');};
 if($('wing'))$('wing').oninput=()=>{$('wingN').textContent=$('wing').value;};
 document.querySelectorAll('.rbtn[data-cmd]').forEach(b=>b.onclick=()=>wingCmd(b.dataset.cmd));
 if($('musBtn'))$('musBtn').onclick=toggleMusic;
-$('quit').onclick=()=>{teardown();renderMenu();show('menu');};
+$('musSw').onclick=toggleMusic;$('musVol').value=MX.vol;$('musVol').oninput=()=>{MX.vol=+$('musVol').value;if(MX.out)MX.out.gain.setTargetAtTime(MX.vol,AC.currentTime,0.03);musSave();};
+$('musMode').value=MX.mode;$('musMode').onchange=()=>{MX.mode=$('musMode').value;musSave();};musUI();
+$('quit').onclick=()=>{teardown();score2024('hangar');renderMenu();show('menu');};
 $('ovMenu').onclick=()=>{renderMenu();show('menu');};
 $('ovNext').onclick=()=>{if(_won){const cur=MISSIONS[_briefMi];let nxt=-1;for(let i=_briefMi+1;i<MISSIONS.length;i++){if(MISSIONS[i].kind===cur.kind){nxt=i;break;}}if(nxt>=0){openBrief(nxt);return;}}renderMenu();show('menu');};
 let _won=false;
-function endMission(win,reason){if(!game||game.state!=='play')return;game.state='done';_won=win;stopMusic();
+function endMission(win,reason){if(!game||game.state!=='play')return;game.state='done';_won=win;score2024(win?'victory':'lost');
  const pr=prog();if(win){pr.s=pr.s||{};pr.s[game.mi]=1;saveProg(pr);}
  window.score=Math.max(window.score,game.score+(win?1000:0));
  $('ovT').textContent=win?'MISSION COMPLETE':'MISSION FAILED';$('ovT').style.color=win?'var(--good)':'var(--warn)';
@@ -464,9 +499,9 @@ function endMission(win,reason){if(!game||game.state!=='play')return;game.state=
  $('ovNext').textContent=win&&game.mi<MISSIONS.length-1?'Next mission ▸':'Continue';
  setTimeout(()=>{teardown();show('over');},1200);big(win?'MISSION COMPLETE':'FAILED',2);
 }
-function teardown(){if(!game)return;if(rainPts)rainPts.visible=false;R.toneMappingExposure=1.1;stopMusic();const rm=o=>{if(o&&o.parent)o.parent.remove(o);};if(game.p)rm(game.p.obj);game.enemies.forEach(e=>rm(e.obj));(game.wing||[]).forEach(w=>rm(w.obj));game.missiles.forEach(m=>rm(m.obj));game.fx.forEach(f=>rm(f.mesh));game=null;}
+function teardown(){if(!game)return;if(rainPts)rainPts.visible=false;R.toneMappingExposure=1.1;const rm=o=>{if(o&&o.parent)o.parent.remove(o);};if(game.p)rm(game.p.obj);game.enemies.forEach(e=>rm(e.obj));(game.wing||[]).forEach(w=>rm(w.obj));game.missiles.forEach(m=>rm(m.obj));game.fx.forEach(f=>rm(f.mesh));game=null;}
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const ing=id==='_game';$('hud').classList.toggle('on',ing);$('quit').classList.toggle('on',ing);$('ctr').classList.toggle('on',ing);if(ing)document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));}
-$('ctrls').innerHTML='Steer <kbd>W A S D</kbd>/arrows or drag · <kbd>Shift</kbd> burn · <kbd>Space</kbd> guns · <kbd>F</kbd> missile';
+$('ctrls').innerHTML='Steer <kbd>W A S D</kbd>/arrows or drag · <kbd>Shift</kbd> burn · <kbd>Space</kbd> guns · <kbd>F</kbd> missile · <kbd>M</kbd> music';
 
 initThree();renderMenu();requestAnimationFrame(loop);
 </script>
