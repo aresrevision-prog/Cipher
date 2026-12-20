@@ -140,9 +140,9 @@ function resize(){W=innerWidth;H=innerHeight;if(R){R.setSize(W,H);cam.aspect=W/H
 const ENVS={
  ocean:{sky:['#1a4a8a','#5aa0d8','#c4e2f2'],ground:0x11405e,g2:0x2e79a0,fog:0xb2d4ea,fogD:0.00026,mtn:0x33505f,mtnN:26,cloud:0.55,sun:0xfff2d0,amp:60},
  desert:{sky:['#8a6a36','#caa86c','#ecddb6'],ground:0xa07d46,g2:0xe0c488,fog:0xe2d2a6,fogD:0.00040,mtn:0x87693d,mtnN:40,cloud:0.22,sun:0xfff0c0,amp:440},
- arctic:{sky:['#3a5a8a','#a9c8dc','#eef5fc'],ground:0xccdeee,g2:0xf4faff,fog:0xdfeaf4,fogD:0.00040,mtn:0xbad2e3,mtnN:38,cloud:0.7,sun:0xffffff,amp:330},
- forest:{sky:['#245a8a','#6aa0c8','#d2e8ec'],ground:0x1f482c,g2:0x4a8552,fog:0xaccab7,fogD:0.00030,mtn:0x2a3d26,mtnN:46,cloud:0.5,sun:0xfff2d0,amp:370},
- night:{sky:['#05081a','#0e1838','#26387e'],ground:0x091322,g2:0x1c3258,fog:0x111d3e,fogD:0.00044,mtn:0x0a1622,mtnN:34,cloud:0.3,sun:0x8a9ad0,amp:250}
+ arctic:{sky:['#3a5a8a','#a9c8dc','#eef5fc'],ground:0xccdeee,g2:0xf4faff,fog:0xdfeaf4,fogD:0.00040,mtn:0xbad2e3,mtnN:38,cloud:0.7,sun:0xffffff,amp:330,snow:1},
+ forest:{sky:['#245a8a','#6aa0c8','#d2e8ec'],ground:0x1f482c,g2:0x4a8552,fog:0xaccab7,fogD:0.00030,mtn:0x2a3d26,mtnN:46,cloud:0.5,sun:0xfff2d0,amp:370,snow:1},
+ night:{sky:['#05081a','#0e1838','#26387e'],ground:0x091322,g2:0x1c3258,fog:0x111d3e,fogD:0.00044,mtn:0x0a1622,mtnN:34,cloud:0.3,sun:0x8a9ad0,amp:250,snow:1}
 };
 const WEATHER={
  clear:{name:'Clear Skies',fog:0.6,dark:1.0,cloud:0.8,cloudN:0.7,sun:1.2,rain:0,storm:0,turb:0,vis:1},
@@ -161,15 +161,18 @@ function ensureRain(){if(rainPts)return;const N=1500,pos=new Float32Array(N*6);
 function updateRain(dt,p){if(!rainPts||rainI<=0)return;rainPts.position.set(p.pos.x,p.pos.y,p.pos.z);const a=rainGeo.attributes.position.array,spd=1000*dt;
  for(let i=0;i<a.length;i+=6){a[i+1]-=spd;a[i+4]-=spd;if(a[i+1]<-300){a[i+1]+=1400;a[i+4]+=1400;}}rainGeo.attributes.position.needsUpdate=true;}
 function skyTex(cols){const c=document.createElement('canvas');c.width=8;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,cols[0]);g.addColorStop(0.5,cols[1]);g.addColorStop(1,cols[2]);x.fillStyle=g;x.fillRect(0,0,8,256);return new THREE.CanvasTexture(c);}
-function terrainMesh(e,ocean){const S=40000,N=58,geo=new THREE.PlaneGeometry(S,S,N,N),pos=geo.attributes.position;
- const c1=new THREE.Color(e.ground),c2=new THREE.Color(e.g2),cols=new Float32Array(pos.count*3),tmp=new THREE.Color();
- for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);
-  const n=Math.sin(x*0.00035)*Math.cos(y*0.00041)+0.5*Math.sin(x*0.0009+1.3)*Math.sin(y*0.0007)+0.25*Math.sin(x*0.0021+y*0.0017);
-  let h=(n*0.5+0.5)*e.amp;h*=Math.min(1,Math.hypot(x,y)/6000);pos.setZ(i,h);
-  const t=clamp(Math.min(1,h/Math.max(1,e.amp))*0.9+(Math.random()-0.5)*0.22,0,1);tmp.copy(c1).lerp(c2,t);
-  cols[i*3]=tmp.r;cols[i*3+1]=tmp.g;cols[i*3+2]=tmp.b;}
+function vn2(x,y){const xi=Math.floor(x),yi=Math.floor(y);let fx=x-xi,fy=y-yi;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const h=(a,b)=>{let n=(a*374761393+b*668265263);n=(n^(n>>13))*1274126177;return ((((n^(n>>16))>>>0)&65535)/65535);};return h(xi,yi)*(1-fx)*(1-fy)+h(xi+1,yi)*fx*(1-fy)+h(xi,yi+1)*(1-fx)*fy+h(xi+1,yi+1)*fx*fy;}
+function fbm2(x,y){let s=0,a=.5,f=1;for(let o=0;o<4;o++){s+=a*vn2(x*f,y*f);f*=2.03;a*=.5;}return s;}
+function hAt(e,x,y){const roll=fbm2(x*0.00009+1,y*0.00009+2),hills=fbm2(x*0.00034+3,y*0.00034+4),fine=fbm2(x*0.0012+5,y*0.0012+6);const h=(roll*0.5+hills*0.4+fine*0.1)*e.amp;return h*Math.min(1,Math.hypot(x,y)/5500);}
+function terrainMesh(e,ocean){const S=40000,N=92,geo=new THREE.PlaneGeometry(S,S,N,N),pos=geo.attributes.position;
+ const c1=new THREE.Color(e.ground),c2=new THREE.Color(e.g2),rock=new THREE.Color(e.mtn),snow=new THREE.Color(0xeaf2ff),cols=new Float32Array(pos.count*3),tmp=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),h=hAt(e,x,y);pos.setZ(i,h);
+  const ep=70,dhx=hAt(e,x+ep,y)-hAt(e,x-ep,y),dhy=hAt(e,x,y+ep)-hAt(e,x,y-ep),slope=1-(2*ep)/Math.hypot(dhx,dhy,2*ep),t=clamp(h/Math.max(1,e.amp),0,1);
+  tmp.copy(c1).lerp(c2,Math.min(1,t*1.25));tmp.lerp(rock,clamp((slope-0.42)*2.2,0,1));
+  if(e.snow)tmp.lerp(snow,clamp((t-0.7)/0.22,0,1)*clamp(1-(slope-0.3)*2.2,0,1));
+  const mot=0.9+0.16*fbm2(x*0.006+7,y*0.006+3);cols[i*3]=tmp.r*mot;cols[i*3+1]=tmp.g*mot;cols[i*3+2]=tmp.b*mot;}
  geo.setAttribute('color',new THREE.BufferAttribute(cols,3));geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:ocean?0.6:1,metalness:ocean?0.25:0,flatShading:true}));
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:ocean?0.55:0.95,metalness:ocean?0.3:0,flatShading:false}));
  mesh.rotation.x=-Math.PI/2;return mesh;}
 function mountainField(e,g){const rings=[[e.mtnN,7000,14000,350,850,400,1500],[26,15000,21000,700,1500,1000,3000]];
  for(const r of rings){for(let i=0;i<r[0];i++){const h=rand(r[5],r[6]),a=rand(0,TAU),d=rand(r[1],r[2]);
