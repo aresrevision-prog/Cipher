@@ -50,6 +50,17 @@ kbd{background:#0a0f1c;border:1px solid var(--line);border-bottom-width:2px;bord
 #ctr{position:fixed;inset:0;display:none;z-index:6;pointer-events:none}#ctr.on{display:block}
 .jbtn{position:absolute;bottom:26px;width:78px;height:78px;border-radius:50%;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-weight:800;font-size:13px;pointer-events:auto;display:flex;align-items:center;justify-content:center}
 #bGun{right:116px}#bMis{right:24px;border-color:var(--warn);color:var(--warn)}#bBoost{left:24px;border-color:var(--gold);color:var(--gold)}
+/* in-flight layout: nothing may sit on top of anything else */
+.rbtn{pointer-events:auto;white-space:nowrap}
+#radioBar{width:max-content}
+#hObj{display:inline-block;background:#0a1828a8;border-radius:8px;padding:3px 10px;font-weight:600}
+.hinfo .l{color:var(--ink)}#hHP .wep{color:var(--ink);font-weight:700;text-shadow:0 0 4px #000,0 0 2px #000}
+#hMsg{top:max(112px,20%)}#warn{top:max(158px,30%);text-shadow:0 0 6px #000,0 0 2px #000}
+#hHP{right:24px;width:170px}
+#bBoost{left:146px}.jbtn{background:#0a1828b8}#bMis{color:#ff8d98}.rbtn{background:#0a1828cc!important;color:#cfe8ff!important}#hRadio{background:#0a1828a8;border-radius:8px;padding:2px 10px}#warn{color:#ff3347}#bGun,#bMis{bottom:calc(66px + env(safe-area-inset-bottom))}
+.jbtn:active{filter:brightness(1.6)}.mrow:focus-visible,.btn:focus-visible,.rbtn:focus-visible{outline:2px solid var(--acc)}
+@media(max-width:480px){#radioBar{top:52px!important}#hRadio{top:88px!important}#bBoost{left:34px;bottom:calc(146px + env(safe-area-inset-bottom))}}
+@media(max-height:480px){#hMsg{top:106px;font-size:20px}#warn{top:132px;font-size:13px}#hSpd,#hAlt{top:34%}}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -111,7 +122,7 @@ window.score=0;
 
 const MISSIONS=[
  // ---- Defensive sorties (intercept / combat air patrol) ----
- {kind:'def',env:'ocean',place:'Iceland',name:'Keflavík Watch',tag:'Intercept',text:'Four aggressor recon drones crossed the GIUK gap over the North Atlantic. Intercept and splash all four before they reach the coast.',air:3,bomb:2,ground:0,sam:0,time:0,fast:0},
+ {kind:'def',env:'ocean',place:'Iceland',name:'Keflavík Watch',tag:'Intercept',text:'Three aggressor jets and two B-2 bombers crossed the GIUK gap over the North Atlantic. Intercept and splash all five before they reach the coast.',air:3,bomb:2,ground:0,sam:0,time:0,fast:0},
  {kind:'def',env:'ocean',place:'Hawaii',name:'Pearl Approaches',tag:'Fleet CAP',text:'Hostile fighters are probing the approaches to the Pacific fleet. Clear six bandits off the picket line.',air:6,ground:0,sam:0,time:0,fast:1},
  {kind:'def',env:'arctic',place:'Svalbard',name:'Arctic Picket',tag:'Intercept',text:'Over the frozen Barents, five aggressor jets are shadowing the weather station. Drive them off.',air:3,bomb:2,ground:0,sam:0,time:0,fast:0},
  {kind:'def',env:'ocean',place:'Gibraltar',name:'Strait Guard',tag:'Chokepoint',text:'Six hostiles and a coastal missile battery contest the Strait. Hold the gate.',air:6,ground:0,sam:1,time:0,fast:1},
@@ -140,7 +151,7 @@ function initThree(){
  const fill=new THREE.DirectionalLight(0x9fc0ff,0.35);fill.position.set(-700,350,-500);scene.add(fill);
  buildWorld('ocean');
  resize();addEventListener('resize',resize);
- try{if(THREE.EffectComposer){composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),0.95,0.7,0.78);composer.addPass(bloom);composer.setSize(W,H);}}catch(e){composer=null;}
+ try{if(THREE.EffectComposer){composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),0.4,0.5,0.92);composer.addPass(bloom);composer.setSize(W,H);}}catch(e){composer=null;}
 }
 function resize(){W=innerWidth;H=innerHeight;if(R){R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(composer)composer.setSize(W,H);if(bloom&&bloom.setSize)bloom.setSize(W,H);}}
 const ENVS={
@@ -257,12 +268,12 @@ function spawnEnemy(bomber){const a=rand(0,TAU),d=rand(2800,5200);const e={pos:V
 function spawnGround(isSam){const a=rand(0,TAU),d=rand(1500,6000);const x=Math.cos(a)*d,z=Math.sin(a)*d;
  const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(14,18,8,6),new THREE.MeshStandardMaterial({color:0x3a3f46,metalness:.4,roughness:.7}));base.position.y=4;g.add(base);
  const top=new THREE.Mesh(isSam?new THREE.BoxGeometry(10,10,10):new THREE.ConeGeometry(10,16,6),new THREE.MeshStandardMaterial({color:isSam?0x6a4a3a:0x4a5a6a,emissive:isSam?0x3a1a0a:0x0a2a3a,emissiveIntensity:.5,metalness:.5,roughness:.5}));top.position.y=14;g.add(top);
- g.position.set(x,0,z);scene.add(g);
- game.enemies.push({pos:V3(x,10,z),hp:isSam?50:35,air:false,sam:isSam,fireCd:rand(3,7),obj:g});}
+ const gy=Math.max(0,hAt(ENVS[game.m.env]||ENVS.ocean,x,-z));g.position.set(x,gy,z);scene.add(g); // sit on the hills, not inside them
+ game.enemies.push({pos:V3(x,gy+10,z),hp:isSam?50:35,air:false,sam:isSam,fireCd:rand(3,7),obj:g});}
 function big(t,secs){const e=$('hMsg');e.textContent=t;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity='0',(secs||1.2)*1000);}
 /* ---------- radio commands + flight music ---------- */
 function radio(t){const e=$('hRadio');if(!e){big('📻 '+t,2.2);return;}e.textContent='📻 '+t;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity='0',2200);}
-function wingCmd(o){if(!game||game.state!=='play'||!(game.wing&&game.wing.length)){return;}game.wingOrder=o;radio('FLIGHT, '+(o==='engage'?'ENGAGE — WEAPONS FREE':o==='cover'?'COVER ME':'FORM UP'));}
+function wingCmd(o){if(!game||game.state!=='play')return;if(!(game.wing&&game.wing.length)){radio('NO WINGMEN ON THIS SORTIE');return;}game.wingOrder=o;radio('FLIGHT, '+(o==='engage'?'ENGAGE — WEAPONS FREE':o==='cover'?'COVER ME':'FORM UP'));}
 let AC=null,MG=null,MW=null,musOn=true,musT=null,musNext=0,musStep=0;
 const MCHORDS=[[0,3,7,10],[-4,0,3,7],[3,7,10,14],[-2,2,5,9]]; // Am7 Fmaj7 Cmaj7 G(add9)
 function mfreq(s){return 110*Math.pow(2,s/12);}
@@ -328,24 +339,24 @@ function mxWake(){if(!musOn)return;if(!AC){if(!game)score2024('hangar');}else if
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(musOn)mxInit();});
 
 /* ---------- input ---------- */
-const keys={};let drag=null;
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- if(game&&game.state==='play'){if(e.code==='KeyF'||e.code==='Enter')fireMissile();if(e.code==='Digit1')wingCmd('engage');if(e.code==='Digit2')wingCmd('form');if(e.code==='Digit3')wingCmd('cover');}
+const keys={},btn={gun:0,boost:0};let drag=null;
+addEventListener('keydown',e=>{keys[e.code]=true;const inPlay=!!(game&&game.state==='play');if(inPlay&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code))e.preventDefault();
+ if(game&&game.state==='play'){if((e.code==='KeyF'||e.code==='Enter')&&!e.repeat)fireMissile();if(e.code==='Digit1')wingCmd('engage');if(e.code==='Digit2')wingCmd('form');if(e.code==='Digit3')wingCmd('cover');}
  if(e.code==='KeyM'&&!e.repeat)toggleMusic();});
-addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;drag=null;});
+addEventListener('keyup',e=>{keys[e.code]=false;});function clearInput(){for(const k in keys)keys[k]=false;drag=null;btn.gun=0;btn.boost=0;}
+addEventListener('blur',clearInput);
 const cv=$('cv');
-cv.addEventListener('touchstart',e=>{const t=e.touches[0];drag={ox:t.clientX,oy:t.clientY,x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
-cv.addEventListener('touchmove',e=>{if(drag){const t=e.touches[0];drag.x=t.clientX;drag.y=t.clientY;}e.preventDefault();},{passive:false});
-cv.addEventListener('touchend',()=>{drag=null;});cv.addEventListener('touchcancel',()=>{drag=null;});
+cv.addEventListener('touchstart',e=>{const t=e.targetTouches[0];drag={ox:t.clientX,oy:t.clientY,x:t.clientX,y:t.clientY};e.preventDefault();},{passive:false});
+cv.addEventListener('touchmove',e=>{if(drag){const t=e.targetTouches[0];drag.x=t.clientX;drag.y=t.clientY;}e.preventDefault();},{passive:false});
+cv.addEventListener('touchend',e=>{if(!e.targetTouches.length)drag=null;});cv.addEventListener('touchcancel',()=>{drag=null;});
 cv.addEventListener('mousedown',e=>{drag={ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};});
-addEventListener('mousemove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY;}});addEventListener('mouseup',()=>{drag=null;});
-const btn={gun:0,boost:0};
-function hold(id,prop){const b=$(id);const on=e=>{btn[prop]=1;e.preventDefault();};const off=e=>{btn[prop]=0;};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);}
+addEventListener('mousemove',e=>{if(drag&&!e.buttons)drag=null;if(drag){drag.x=e.clientX;drag.y=e.clientY;}});addEventListener('mouseup',()=>{drag=null;});
+function hold(id,prop){const b=$(id);const on=e=>{btn[prop]=1;e.preventDefault();};const off=e=>{btn[prop]=0;};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);}
 hold('bGun','gun');hold('bBoost','boost');
-$('bMis').addEventListener('click',()=>fireMissile());
+$('bMis').addEventListener('pointerdown',e=>{e.preventDefault();fireMissile();}); // pointerdown: works while another finger is steering
 
 /* ---------- weapons ---------- */
-function fireMissile(){const p=game.p;if(p.mis<=0||p.misCd>0)return;p.mis--;p.misCd=0.6;
+function fireMissile(){if(!game||game.state!=='play')return;const p=game.p;if(p.mis<=0){radio('OUT OF MISSILES — GUNS');return;}if(p.misCd>0)return;p.mis--;p.misCd=0.6;
  const f=fwdVec(p.yaw,p.pitch);const m={pos:p.pos.clone().addScaledVector(f,10),vel:f.clone().multiplyScalar(p.speed+200),target:game.lock,life:7,fromP:true,obj:new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,4,6),new THREE.MeshBasicMaterial({color:0xffe08a}))};
  m.obj.rotation.x=Math.PI/2;scene.add(m.obj);game.missiles.push(m);SFXbeep();}
 function enemyMissile(e){const p=game.p;const dir=p.pos.clone().sub(e.pos).normalize();const m={pos:e.pos.clone().addScaledVector(dir,14),vel:dir.multiplyScalar(420),target:p,life:6,fromP:false,obj:new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,4,6),new THREE.MeshBasicMaterial({color:0xff5a3a}))};m.obj.rotation.x=Math.PI/2;scene.add(m.obj);game.missiles.push(m);game.warn=2.2;}
@@ -364,10 +375,10 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  if(keys['KeyA']||keys['ArrowLeft'])yi-=1;if(keys['KeyD']||keys['ArrowRight'])yi+=1;
  if(drag){const dx=(drag.x-drag.ox)/55,dy=(drag.oy-drag.y)/55;yi+=clamp(dx,-1,1);pi+=clamp(dy,-1,1);}
  p.yaw-=yi*1.7*dt;p.pitch=clamp(p.pitch+pi*1.5*dt,-1.35,1.35);
- p.roll=lerp(p.roll,-yi*0.95,dt*5);
+ p.roll=lerp(p.roll,yi*0.95,dt*5);
  // weather turbulence buffets the jet
  if(game.turb>0){const tb=game.turb;p.pitch=clamp(p.pitch+rand(-1,1)*0.85*tb*dt,-1.35,1.35);p.yaw+=rand(-1,1)*0.85*tb*dt;p.roll+=rand(-1,1)*0.9*tb*dt;if(game.shake<0.12*tb)game.shake=0.12*tb;}
- const boost=keys['ShiftLeft']||keys['ShiftRight']||btn.boost;const brake=keys['ControlLeft']||keys['KeyZ'];p.boostOn=!!boost;
+ const boost=keys['ShiftLeft']||keys['ShiftRight']||btn.boost;const brake=keys['KeyZ']||keys['KeyX'];p.boostOn=!!boost;
  const tgtSpd=boost?720:brake?260:460;p.speed=lerp(p.speed,tgtSpd,dt*0.7);
  const f=fwdVec(p.yaw,p.pitch);p.pos.addScaledVector(f,p.speed*dt);
  if(p.pos.y<40){p.pos.y=40;p.pitch=Math.max(p.pitch,0.1);hurtP(30*dt*0+8,true);} // ground scrape
@@ -420,7 +431,7 @@ function step(dt){const p=game.p,m=game.m;game.t+=dt;if(game.shake>0)game.shake-
  if(game.airKilled>=game.totalAir&&game.groundKilled>=(m.ground||0)&&(game.fightersLeft+game.bombersLeft)<=0)endMission(true);
  updateHUD();
 }
-function orient(obj,pos,f,roll){obj.position.copy(pos);const q=new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),f.clone().normalize());obj.quaternion.copy(q);obj.rotateZ(roll||0);}
+function orient(obj,pos,f,roll){obj.position.copy(pos);const l=f.length()||1;obj.quaternion.setFromEuler(new THREE.Euler(-Math.asin(clamp(f.y/l,-1,1)),Math.atan2(f.x,f.z),roll||0,'YXZ'));}
 function tracerAt(pos,f,col){const g=new THREE.Mesh(new THREE.SphereGeometry(1.2,6,6),new THREE.MeshBasicMaterial({color:col||0xfff0a0}));g.position.copy(pos.clone().addScaledVector(f,30));scene.add(g);game.fx.push({mesh:g,t:0,life:.18,r0:1.2});}
 function tracer(p,f){tracerAt(p.pos,f);}
 function aiAir(e,dt){const p=game.p;const to=p.pos.clone().sub(e.pos);const d=to.length();to.normalize();
@@ -447,8 +458,8 @@ let obj='Air '+game.airKilled+'/'+game.totalAir;if(m.ground)obj+='   Ground '+ga
 }
 function drawRadar(){const c=$('radar').getContext('2d'),S=118,cx=S/2,cy=S/2;c.clearRect(0,0,S,S);c.fillStyle='#04101a';c.beginPath();c.arc(cx,cy,S/2-1,0,TAU);c.fill();
  c.strokeStyle='rgba(106,208,255,.25)';c.beginPath();c.arc(cx,cy,S/2-3,0,TAU);c.stroke();c.beginPath();c.moveTo(cx,4);c.lineTo(cx,S-4);c.moveTo(4,cy);c.lineTo(S-4,cy);c.stroke();
- const p=game.p,rng=7000,sc=(S/2-6)/rng;const cs=Math.cos(-p.yaw),sn=Math.sin(-p.yaw);
- for(const e of game.enemies){if(e.dead)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z;let rx=dx*cs-dz*sn,rz=dx*sn+dz*cs;const px=cx+rx*sc,py=cy-rz*sc;if(Math.hypot(px-cx,py-cy)>S/2-4)continue;c.fillStyle=e.air?'#ff5d6c':'#ffcf4a';c.beginPath();c.arc(px,py,e.air?2.5:3,0,TAU);c.fill();}
+ const p=game.p,rng=7000,sc=(S/2-6)/rng;const cs=Math.cos(p.yaw),sn=Math.sin(p.yaw);
+ for(const e of game.enemies){if(e.dead)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z;const rx=dz*sn-dx*cs,rz=dx*sn+dz*cs;const px=cx+rx*sc,py=cy-rz*sc;if(Math.hypot(px-cx,py-cy)>S/2-4)continue;c.fillStyle=e.air?'#ff5d6c':'#ffcf4a';c.beginPath();c.arc(px,py,e.air?2.5:3,0,TAU);c.fill();}
  c.fillStyle='#6ad0ff';c.beginPath();c.moveTo(cx,cy-5);c.lineTo(cx+3,cy+4);c.lineTo(cx-3,cy+4);c.closePath();c.fill();}
 function render(){const p=game.p,f=fwdVec(p.yaw,p.pitch);
  const back=30,up=8.5;let cx=p.pos.x-f.x*back,cy=p.pos.y-f.y*back+up,cz=p.pos.z-f.z*back;
@@ -470,8 +481,9 @@ function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-lastTs)/
   syncParts();render();}}
 
 /* ---------- flow ---------- */
-function prog(){try{return JSON.parse(localStorage.getItem('sf2024'))||{s:{}};}catch(e){return{s:{}};}}
-function saveProg(pr){try{localStorage.setItem('sf2024',JSON.stringify(pr));}catch(e){}}
+let _prog={s:{}}; // Cipher's sandbox blocks localStorage, so unlocks are also kept in memory
+function prog(){try{return JSON.parse(localStorage.getItem('sf2024'))||_prog;}catch(e){return _prog;}}
+function saveProg(pr){_prog=pr;try{localStorage.setItem('sf2024',JSON.stringify(pr));}catch(e){}}
 function renderMenu(){const pr=prog(),L=$('mlist');L.innerHTML='';
  [['def','Defensive Sorties'],['off','Offensive Sorties']].forEach(([kind,label])=>{
   const h=document.createElement('div');h.className='tag';h.style.cssText='margin:12px 0 2px;letter-spacing:2px';h.textContent=label;L.append(h);
@@ -479,7 +491,7 @@ function renderMenu(){const pr=prog(),L=$('mlist');L.innerHTML='';
   MISSIONS.forEach((m,i)=>{if(m.kind!==kind)return;const cleared=!!(pr.s&&pr.s[i]);const lock=!prev&&!cleared;
    const r=document.createElement('div');r.className='mrow'+(lock?' lock':'');
    r.innerHTML='<span class="no">'+(lock?'🔒':(cleared?'✓':'•'))+'</span><span><b>'+m.name+'</b><small>'+m.place+' · '+m.tag+'</small></span><span class="st">'+(cleared?'cleared':'')+'</span>';
-   if(!lock)r.onclick=()=>openBrief(i);L.append(r);prev=cleared;});
+   if(!lock){r.onclick=()=>openBrief(i);r.tabIndex=0;r.setAttribute('role','button');r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBrief(i);}};}L.append(r);prev=cleared;});
  });
 }
 function openBrief(i){const m=MISSIONS[i];$('bTag').textContent=m.tag+' · '+WEATHER[pickWeather(i,m)].name;$('bName').textContent=m.name;$('bText').textContent=m.text;
@@ -488,27 +500,27 @@ function openBrief(i){const m=MISSIONS[i];$('bTag').textContent=m.tag+' · '+WEA
  items.forEach(t=>{const li=document.createElement('li');li.textContent=t;o.append(li);});
  game=null;_briefMi=i;show('brief');if(musOn&&AC){const w=suiteFor(m,pickWeather(i,m));mxLoad(w+'-base').catch(()=>{});mxLoad(w+'-combat').catch(()=>{});MXX.forEach(k=>mxLoad(w+'-'+k).catch(()=>{}));}}
 let _briefMi=0;
-$('launch').onclick=()=>start(_briefMi,+($('wing')?$('wing').value:0));$('bBack').onclick=()=>{renderMenu();show('menu');};
+$('launch').onclick=()=>{clearInput();start(_briefMi,+($('wing')?$('wing').value:0));};$('bBack').onclick=()=>{renderMenu();show('menu');};
 if($('wing'))$('wing').oninput=()=>{$('wingN').textContent=$('wing').value;};
-document.querySelectorAll('.rbtn[data-cmd]').forEach(b=>b.onclick=()=>wingCmd(b.dataset.cmd));
-if($('musBtn'))$('musBtn').onclick=toggleMusic;
+document.querySelectorAll('.rbtn[data-cmd]').forEach(b=>b.onclick=()=>{b.blur();wingCmd(b.dataset.cmd);});
+if($('musBtn'))$('musBtn').onclick=()=>{$('musBtn').blur();toggleMusic();};
 $('musSw').onclick=toggleMusic;$('musVol').value=MX.vol;$('musVol').oninput=()=>{MX.vol=+$('musVol').value;if(MX.out)MX.out.gain.setTargetAtTime(MX.vol,AC.currentTime,0.03);musSave();};
 $('musMode').value=MX.mode;$('musMode').onchange=()=>{MX.mode=$('musMode').value;musSave();};musUI();
 $('quit').onclick=()=>{teardown();score2024('hangar');renderMenu();show('menu');};
 $('ovMenu').onclick=()=>{renderMenu();show('menu');};
-$('ovNext').onclick=()=>{if(_won){const cur=MISSIONS[_briefMi];let nxt=-1;for(let i=_briefMi+1;i<MISSIONS.length;i++){if(MISSIONS[i].kind===cur.kind){nxt=i;break;}}if(nxt>=0){openBrief(nxt);return;}}renderMenu();show('menu');};
+$('ovNext').onclick=()=>{if(_won){const cur=MISSIONS[_briefMi];let nxt=-1;for(let i=_briefMi+1;i<MISSIONS.length;i++){if(MISSIONS[i].kind===cur.kind){nxt=i;break;}}if(nxt>=0){openBrief(nxt);return;}}else{openBrief(_briefMi);return;}renderMenu();show('menu');};
 let _won=false;
 function endMission(win,reason){if(!game||game.state!=='play')return;game.state='done';_won=win;score2024(win?'victory':'lost');
  const pr=prog();if(win){pr.s=pr.s||{};pr.s[game.mi]=1;saveProg(pr);}
  window.score=Math.max(window.score,game.score+(win?1000:0));
  $('ovT').textContent=win?'MISSION COMPLETE':'MISSION FAILED';$('ovT').style.color=win?'var(--good)':'var(--warn)';
  $('ovS').textContent=(win?'Great flying, Razor. ':(reason||'')+' ')+'Score '+game.score+'.';
- $('ovNext').textContent=win&&game.mi<MISSIONS.length-1?'Next mission ▸':'Continue';
- setTimeout(()=>{teardown();show('over');},1200);big(win?'MISSION COMPLETE':'FAILED',2);
+ $('ovNext').textContent=win?(MISSIONS.some((x,i)=>i>game.mi&&x.kind===game.m.kind)?'Next mission ▸':'Continue'):'Try again ▸';
+ const g0=game;setTimeout(()=>{if(game!==g0)return;teardown();show('over');},1200);big(win?'MISSION COMPLETE':'FAILED',2);
 }
 function teardown(){if(!game)return;if(rainPts)rainPts.visible=false;R.toneMappingExposure=1.1;const rm=o=>{if(o&&o.parent)o.parent.remove(o);};if(game.p)rm(game.p.obj);game.enemies.forEach(e=>rm(e.obj));(game.wing||[]).forEach(w=>rm(w.obj));game.missiles.forEach(m=>rm(m.obj));game.fx.forEach(f=>rm(f.mesh));game=null;}
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const ing=id==='_game';$('hud').classList.toggle('on',ing);$('quit').classList.toggle('on',ing);$('ctr').classList.toggle('on',ing);if(ing)document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));}
-$('ctrls').innerHTML='Steer <kbd>W A S D</kbd>/arrows or drag · <kbd>Shift</kbd> burn · <kbd>Space</kbd> guns · <kbd>F</kbd> missile · <kbd>M</kbd> music';
+function show(id){const sc=$(id);if(sc)sc.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const ing=id==='_game';$('hud').classList.toggle('on',ing);$('quit').classList.toggle('on',ing);$('ctr').classList.toggle('on',ing);if(ing)document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));}
+$('ctrls').innerHTML='Steer <kbd>W A S D</kbd>/arrows or drag · <kbd>Shift</kbd> burn · <kbd>Z</kbd> brake · <kbd>Space</kbd> guns · <kbd>F</kbd>/<kbd>Enter</kbd> missile · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> wingmen · <kbd>M</kbd> music';
 
 initThree();renderMenu();requestAnimationFrame(loop);
 </script>
