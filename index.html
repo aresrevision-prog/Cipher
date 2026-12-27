@@ -1976,6 +1976,9 @@ function saveClip(){const c=clipper;if(!c)return toast('Turn on clipping first')
   if(c.rec&&c.rec.state==='recording'){const young=Date.now()-c.startedAt<4000,prev=c.prev;c.rec.onstop=()=>{const cur=c.parts.length?new Blob(c.parts,{type:c.mime}):null;dl(young&&prev?prev:cur);if(clipper===c)c.newRec()};c.rec.stop()}else dl(c.prev)}
 $('gsClip').onclick=armClip;$('gsSave').onclick=saveClip;$('clipBtn').onclick=openClips;if($('clipFab'))$('clipFab').onclick=armClip;$('hudSave').onclick=saveClip;$('hudStop').onclick=disarmClip;
 addEventListener('keydown',e=>{if(!clipper)return;if(e.key!=='c'&&e.key!=='C')return;const t=e.target||{};if(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')||t.isContentEditable)return;e.preventDefault();saveClip()});
+// Lets same-site games (Skyfire 2024 online) share Cipher's live connection and the player's name
+window.cipherNet={chs:new Set(),ok(){return!!(typeof DB!=='undefined'&&DB&&DB.sb&&me&&me.num)},who(){let n='';try{n=disp(me.num)}catch(e){}return{id:String(me.num),name:String(n||('#'+me.num)).slice(0,24)}},channel(name,key){const ch=DB.sb.channel(name,{config:{broadcast:{self:false},presence:{key}}});this.chs.add(ch);return ch},closeAll(){for(const ch of this.chs){try{DB.sb.removeChannel(ch)}catch(e){}}this.chs.clear()}};
+$('gsFrame').addEventListener('load',()=>window.cipherNet.closeAll());
 $('gsBack').onclick=()=>{disarmClip();$('gshell').classList.add('hide');$('gsFrame').src='about:blank';curGame=null;if(unsubLB){unsubLB();unsubLB=null}if($('app')&&$('app').dataset.sec==='games')renderSideCtx('games')};
 if($('gsLB'))$('gsLB').onclick=()=>openLeaderboard(curGame);
 window.addEventListener('message',e=>{const d=e&&e.data;if(d&&(d.type==='cipherScore'||d.type==='cipher-score')&&curGame)submitScore(curGame,d.score)});
