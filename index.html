@@ -21,6 +21,31 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090f0c;--panel:#101713d9;--solid:#101713;--ink:#e9f2ec;--mute:#8aa398;--line:#1e2a24;--acc:#2ee89f;--acc2:#13b877;--them:#17211c;--chat:#0b120e;--shadow:0 12px 40px -12px #000b}}
 :root[data-theme="dark"]{--bg:#090f0c;--panel:#101713d9;--solid:#101713;--ink:#e9f2ec;--mute:#8aa398;--line:#1e2a24;--acc:#2ee89f;--acc2:#13b877;--them:#17211c;--chat:#0b120e;--shadow:0 12px 40px -12px #000b}
 *,*:before,*:after{box-sizing:inherit}
+/* loading screen */
+#boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);overflow:hidden;transition:opacity .45s ease,visibility .45s}
+#boot.bt-out{opacity:0;visibility:hidden;pointer-events:none}
+#boot .bt-glow{position:absolute;width:150vmax;height:150vmax;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--acc) 22%,transparent) 0,transparent 32%);animation:btBreath 3.2s ease-in-out infinite}
+#boot .bt-core{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center}
+#boot .bt-ring{position:relative;width:132px;height:132px;border-radius:38px;display:grid;place-items:center}
+#boot .bt-ring:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:conic-gradient(from var(--a,0deg),transparent 0 55%,var(--acc2) 70%,var(--acc) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:btSpin 1.4s linear infinite}
+#boot .bt-ring img{width:96px;height:96px;border-radius:28px;box-shadow:0 14px 40px -10px color-mix(in srgb,var(--acc) 55%,transparent);animation:btPop .6s cubic-bezier(.2,1.4,.4,1) both}
+#boot .bt-name{margin:4px 0 0;font-size:30px;font-weight:800;letter-spacing:.06em;animation:btUp .6s .12s ease both}
+#boot .bt-step{margin:0;min-height:1.3em;color:var(--mute);font-size:15px;animation:btUp .6s .2s ease both}
+#boot .bt-step:after{content:"";display:inline-block;width:1.2em;text-align:left;animation:btDots 1.2s steps(4) infinite}
+#boot .bt-bar{width:180px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--acc) 16%,transparent);overflow:hidden}
+#boot .bt-bar i{display:block;height:100%;width:40%;border-radius:inherit;background:var(--grad);animation:btBar 1.3s ease-in-out infinite}
+#boot .bt-slow{max-width:280px;color:var(--mute);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#boot .bt-slow button{border:0;border-radius:999px;padding:9px 22px;background:var(--grad);color:var(--accink);font:inherit;font-weight:700;cursor:pointer}
+#boot .bt-foot{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));margin:0;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
+#boot .card{position:relative}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes btSpin{to{--a:360deg}}
+@keyframes btBreath{50%{transform:scale(1.08);opacity:.75}}
+@keyframes btPop{from{transform:scale(.6);opacity:0}}
+@keyframes btUp{from{transform:translateY(8px);opacity:0}}
+@keyframes btBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes btDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media (prefers-reduced-motion:reduce){#boot *,#boot *:before,#boot *:after{animation:none!important}#boot .bt-ring:before{background:conic-gradient(var(--acc),var(--acc2),var(--acc))}}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -199,7 +224,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:va
 </head>
 <body>
 <div id="instBanner" class="hide"><div class="ic">📲</div><div class="grow"><b>Install Cipher</b><small>Add to your phone for notifications</small></div><button class="go" id="instGo">Install</button><button class="cl" id="instNo">✕</button></div>
-<div id="boot" class="center"><p style="color:var(--mute)">Loading…</p></div>
+<div id="boot" role="status" aria-live="polite"><div class="bt-glow"></div><div class="bt-core"><div class="bt-ring"><img src="/icon-192.png" alt="" width="96" height="96"></div><h1 class="bt-name">Cipher</h1><p class="bt-step" id="bootStep">Starting up</p><div class="bt-bar"><i></i></div><div class="bt-slow hide" id="bootSlow">Taking longer than usual. Check your connection.<button id="bootRetry">Retry</button></div></div><p class="bt-foot"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>End-to-end encrypted</p></div>
 
 <div id="auth" class="center hide"><div class="card">
   <div class="logo" id="logo"></div><h1>Cipher</h1><p>Private, end-to-end encrypted messaging.</p>
@@ -338,7 +363,10 @@ const clean=v=>String(v).replace(/\s*\/\s*admin\s*$/i,'').trim();
 const tag=(n,v)=>clean(v)+(n==='0001'?'/admin':'');
 const disp=n=>tag(n,(me.contacts&&me.contacts[n])||names[n]||'#'+n);
 
-function show(id){['boot','auth','app'].forEach(x=>$(x).classList.toggle('hide',x!==id))}
+function show(id){const b=$('boot');['auth','app'].forEach(x=>$(x).classList.toggle('hide',x!==id));if(id==='boot'){b.classList.remove('hide','bt-out');return}if(!b.classList.contains('hide')&&!b.classList.contains('bt-out')){b.classList.add('bt-out');clearTimeout(window._bootSlowT);setTimeout(()=>{if(b.classList.contains('bt-out'))b.classList.add('hide')},500)}}
+function bootStep(t){const e=$('bootStep');if(e&&!$('boot').classList.contains('bt-out'))e.textContent=t}
+window._bootSlowT=setTimeout(()=>{const b=$('boot');if(b&&!b.classList.contains('bt-out')&&!b.classList.contains('hide'))$('bootSlow').classList.remove('hide')},12000);
+$('bootRetry').onclick=()=>location.reload();
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 let killState=false,unsubKill=null,banKilled=false;
 function buildKillScreen(){const ks=$('killScreen');if(!ks||ks.dataset.built)return;ks.dataset.built='1';ks.innerHTML='';ks.append(el('canvas',{className:'killcv'}),el('div',{className:'killtxt'},'Site is Inactive, or does not exist'))}
@@ -544,16 +572,16 @@ async function enter(num,d,jwk,remember){
   privJwk=jwk;priv=await crypto.subtle.importKey('jwk',JSON.parse(jwk),ECDH,false,['deriveKey']);
   pubs[num]=d.pub;names[num]=String(d.name||num);
   me={name:String(d.name||num),num,pub:d.pub,contacts:{},blocked:[],settings:{...DEF}};
-  await loadAcct();
+  bootStep('Loading your chats');await loadAcct();
   if(remember)ls('cipher_session',{num,k:jwk});
   ls('cipher_last',num);start();
 }
 async function init(){
-  db=DB;
-  if(!db){$('boot').innerHTML='<div class="card"><h1>Setup needed</h1><p>Add your Supabase URL and anon key to config.js.</p></div>';return}
+  db=DB;bootStep('Connecting securely');
+  if(!db){clearTimeout(window._bootSlowT);$('boot').innerHTML='<div class="card"><h1>Setup needed</h1><p>Add your Supabase URL and anon key to config.js.</p></div>';return}
   uid=ls('cipher_device')||(()=>{const v='d_'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');ls('cipher_device',v);return v})();
   const ses=ls('cipher_session');
-  if(ses){try{const s=await db.doc('numbers/'+ses.num).get();if(s.exists&&s.data().pub.x===JSON.parse(ses.k).x)return await enter(ses.num,s.data(),ses.k,true)}catch(e){}ls('cipher_session',null)}
+  if(ses){bootStep('Unlocking your keys');try{const s=await db.doc('numbers/'+ses.num).get();if(s.exists&&s.data().pub.x===JSON.parse(ses.k).x)return await enter(ses.num,s.data(),ses.k,true)}catch(e){}ls('cipher_session',null)}
   $('aNum').value=ls('cipher_last')||'';show('auth');($('aNum').value?$('aPass'):$('aNum')).focus();
 }
 let signup=false;
