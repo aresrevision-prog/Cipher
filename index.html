@@ -38,6 +38,20 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 #boot .bt-slow button{border:0;border-radius:999px;padding:9px 22px;background:var(--grad);color:var(--accink);font:inherit;font-weight:700;cursor:pointer}
 #boot .bt-foot{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));margin:0;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
 #boot .card{position:relative}
+#boot .bt-code{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:600 15px ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+#boot .bt-code span{position:absolute;top:-30px;opacity:0;animation:btFall linear forwards}
+#boot .bt-orb{position:absolute;inset:-14px;animation:btOrbit 3.2s linear infinite}
+#boot .bt-orb i{position:absolute;left:50%;top:0;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px 2px var(--acc)}
+#boot .bt-orb i:nth-child(2){top:auto;bottom:0;width:6px;height:6px;opacity:.8}
+#boot .bt-orb i:nth-child(3){left:0;top:50%;width:5px;height:5px;margin:-2px 0 0 -2px;opacity:.6}
+#boot .bt-burst{position:absolute;inset:0;border-radius:38px;border:2px solid var(--acc);opacity:0}
+#boot .bt-name{font-variant-numeric:tabular-nums;min-width:6ch}
+#boot .bt-name.sc{color:var(--acc)}
+#boot.bt-out .bt-core{transform:scale(1.12);transition:transform .45s cubic-bezier(.3,0,.2,1)}
+#boot.bt-out .bt-burst{animation:btBurst .5s ease-out forwards}
+@keyframes btOrbit{to{transform:rotate(360deg)}}
+@keyframes btBurst{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes btFall{10%{opacity:.22}85%{opacity:.12}100%{opacity:0;transform:translateY(105vh)}}
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes btSpin{to{--a:360deg}}
 @keyframes btBreath{50%{transform:scale(1.08);opacity:.75}}
@@ -45,7 +59,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @keyframes btUp{from{transform:translateY(8px);opacity:0}}
 @keyframes btBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @keyframes btDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-@media (prefers-reduced-motion:reduce){#boot *,#boot *:before,#boot *:after{animation:none!important}#boot .bt-ring:before{background:conic-gradient(var(--acc),var(--acc2),var(--acc))}}
+@media (prefers-reduced-motion:reduce){#boot *,#boot *:before,#boot *:after{animation:none!important}#boot .bt-code,#boot .bt-orb{display:none}#boot .bt-ring:before{background:conic-gradient(var(--acc),var(--acc2),var(--acc))}}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -224,7 +238,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:va
 </head>
 <body>
 <div id="instBanner" class="hide"><div class="ic">📲</div><div class="grow"><b>Install Cipher</b><small>Add to your phone for notifications</small></div><button class="go" id="instGo">Install</button><button class="cl" id="instNo">✕</button></div>
-<div id="boot" role="status" aria-live="polite"><div class="bt-glow"></div><div class="bt-core"><div class="bt-ring"><img src="/icon-192.png" alt="" width="96" height="96"></div><h1 class="bt-name">Cipher</h1><p class="bt-step" id="bootStep">Starting up</p><div class="bt-bar"><i></i></div><div class="bt-slow hide" id="bootSlow">Taking longer than usual. Check your connection.<button id="bootRetry">Retry</button></div></div><p class="bt-foot"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>End-to-end encrypted</p></div>
+<div id="boot" role="status" aria-live="polite"><div class="bt-glow"></div><div class="bt-code" id="bootCode" aria-hidden="true"></div><div class="bt-core"><div class="bt-ring"><span class="bt-orb"><i></i><i></i><i></i></span><span class="bt-burst"></span><img src="/icon-192.png" alt="" width="96" height="96"></div><h1 class="bt-name" id="bootName" aria-label="Cipher">Cipher</h1><p class="bt-step" id="bootStep">Starting up</p><div class="bt-bar"><i></i></div><div class="bt-slow hide" id="bootSlow">Taking longer than usual. Check your connection.<button id="bootRetry">Retry</button></div></div><p class="bt-foot"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>End-to-end encrypted</p></div>
 
 <div id="auth" class="center hide"><div class="card">
   <div class="logo" id="logo"></div><h1>Cipher</h1><p>Private, end-to-end encrypted messaging.</p>
@@ -363,7 +377,10 @@ const clean=v=>String(v).replace(/\s*\/\s*admin\s*$/i,'').trim();
 const tag=(n,v)=>clean(v)+(n==='0001'?'/admin':'');
 const disp=n=>tag(n,(me.contacts&&me.contacts[n])||names[n]||'#'+n);
 
-function show(id){const b=$('boot');['auth','app'].forEach(x=>$(x).classList.toggle('hide',x!==id));if(id==='boot'){b.classList.remove('hide','bt-out');return}if(!b.classList.contains('hide')&&!b.classList.contains('bt-out')){b.classList.add('bt-out');clearTimeout(window._bootSlowT);setTimeout(()=>{if(b.classList.contains('bt-out'))b.classList.add('hide')},500)}}
+function show(id){const b=$('boot');['auth','app'].forEach(x=>$(x).classList.toggle('hide',x!==id));if(id==='boot'){b.classList.remove('hide','bt-out');return}if(!b.classList.contains('hide')&&!b.classList.contains('bt-out')&&!b._leaving){b._leaving=1;clearTimeout(window._bootSlowT);const wait=Math.max(0,900-(performance.now()-(window._bootT0||0)));setTimeout(()=>{b._leaving=0;b.classList.add('bt-out');setTimeout(()=>{if(b.classList.contains('bt-out'))b.classList.add('hide')},520)},wait)}}
+(function bootIntro(){const B0=performance.now();window._bootT0=B0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,G='ABCDEF0123456789#$%&@*+=<>/\\';
+  const nm=$('bootName');if(nm&&!calm){const W='Cipher';let n=0;nm.classList.add('sc');const it=setInterval(()=>{n++;const done=Math.floor(n/3);nm.textContent=W.split('').map((c,i)=>i<done?c:G[Math.random()*G.length|0]).join('');if(done>=W.length){clearInterval(it);nm.textContent=W;nm.classList.remove('sc')}},45)}
+  const box=$('bootCode');if(box&&!calm){const drop=()=>{const b=$('boot');if(!b||b.classList.contains('hide'))return;if(!b.classList.contains('bt-out')){const e=document.createElement('span');e.textContent=Array.from({length:4+(Math.random()*6|0)},()=>G[Math.random()*G.length|0]).join('\n');e.style.left=(Math.random()*100)+'%';e.style.whiteSpace='pre';e.style.animationDuration=(5+Math.random()*5)+'s';box.append(e);setTimeout(()=>e.remove(),10500)}setTimeout(drop,260)};drop()}})();
 function bootStep(t){const e=$('bootStep');if(e&&!$('boot').classList.contains('bt-out'))e.textContent=t}
 window._bootSlowT=setTimeout(()=>{const b=$('boot');if(b&&!b.classList.contains('bt-out')&&!b.classList.contains('hide'))$('bootSlow').classList.remove('hide')},12000);
 $('bootRetry').onclick=()=>location.reload();
