@@ -678,7 +678,7 @@ document.querySelectorAll('#side .tabs button').forEach(b=>b.onclick=()=>{
 });
 function when(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString()}
 function markSeen(){if(!openId)return;const s=ls('seen_'+me.num)||{};s[openId]=Date.now();ls('seen_'+me.num,s)}
-function titleOf(c){if(isG(c.id))return (groups[c.id]&&groups[c.id].name)||String(c.n||'Group');if(!names[c.id]&&c.n)names[c.id]=String(c.n);return disp(c.id)}
+function titleOf(c){if(c.id===me.num)return 'You';if(isG(c.id))return (groups[c.id]&&groups[c.id].name)||String(c.n||'Group');if(!names[c.id]&&c.n)names[c.id]=String(c.n);return disp(c.id)}
 let inboxT=null;
 const avatarPngCache={};
 function avatarPng(key,label){const k=key+'|'+label;if(avatarPngCache[k])return avatarPngCache[k];
@@ -745,7 +745,7 @@ let showArch=false;
 const isArch=id=>((me.settings&&me.settings.archived)||[]).includes(id);
 async function toggleArch(id){const cur=(me.settings.archived||[]).slice();const i=cur.indexOf(id);if(i<0)cur.push(id);else cur.splice(i,1);await saveProfile({settings:{...me.settings,archived:cur}});if(i<0&&openId===id)$('back').click();renderList();}
 async function deleteConvo(id){if(!confirm('Delete this conversation? It will be removed from your list.'))return;try{await db.doc('inbox/'+me.num+'/from/'+id).delete()}catch(e){}const k=inbox.findIndex(c=>c.id===id);if(k>=0)inbox.splice(k,1);if(me.settings.archived&&me.settings.archived.includes(id))saveProfile({settings:{...me.settings,archived:me.settings.archived.filter(a=>a!==id)}});if(openId===id)$('back').click();renderList();}
-function chatMenu(x,y,id){closeCtx();const m=el('div',{className:'ctxm'});const a=el('button',{textContent:(isArch(id)?'📤 Unarchive':'🗄 Archive'),on:{click:()=>{closeCtx();toggleArch(id)}}});const d=el('button',{className:'danger',textContent:'🗑 Delete chat',on:{click:()=>{closeCtx();deleteConvo(id)}}});m.append(a,d);document.body.append(m);ctxEl=m;const r=m.getBoundingClientRect();m.style.left=Math.min(x,innerWidth-r.width-8)+'px';m.style.top=Math.min(y,innerHeight-r.height-8)+'px';}
+function chatMenu(x,y,id){closeCtx();const m=el('div',{className:'ctxm'});const a=el('button',{textContent:(isArch(id)?'📤 Unarchive':'🗄 Archive'),on:{click:()=>{closeCtx();toggleArch(id)}}});const d=el('button',{className:'danger',textContent:'🗑 Delete chat',on:{click:()=>{closeCtx();deleteConvo(id)}}});if(id===me.num)m.append(d);else m.append(a,d);document.body.append(m);ctxEl=m;const r=m.getBoundingClientRect();m.style.left=Math.min(x,innerWidth-r.width-8)+'px';m.style.top=Math.min(y,innerHeight-r.height-8)+'px';}
 function bindRowMenu(it,id){let lp=null;
   it.addEventListener('contextmenu',e=>{e.preventDefault();chatMenu(e.clientX,e.clientY,id)});
   it.addEventListener('touchstart',e=>{const t=e.touches[0];lp=setTimeout(()=>{lp=null;it._supp=true;try{if(devGet().haptics&&navigator.vibrate)navigator.vibrate(12)}catch(_){}chatMenu(t.clientX,t.clientY,id)},470)},{passive:true});
@@ -755,14 +755,16 @@ function bindRowMenu(it,id){let lp=null;
 function renderList(){
   const L=$('list');L.textContent='';
   const seen=ls('seen_'+me.num)||{};let unread=0,shown=0,archN=0;
-  for(const c of inbox){const g=isG(c.id);if(!g&&isBlocked(c.id))continue;
+  // your own chat (notes to self) is always pinned at the top of your DMs
+  const selfC=inbox.find(c=>c.id===me.num)||{id:me.num,t:0,by:me.num};
+  for(const c of (listFilter==='groups'?inbox:[selfC,...inbox.filter(c=>c.id!==me.num)])){const g=isG(c.id);if(!g&&c.id!==me.num&&isBlocked(c.id))continue;
     if((listFilter==='groups')!==g)continue;
-    if(isArch(c.id)){archN++;if(!showArch)continue;}
+    if(c.id!==me.num&&isArch(c.id)){archN++;if(!showArch)continue;}
     const un=!c.q&&c.id!==openId&&c.t>(seen[c.id]||0)&&c.by!==me.num;if(un)unread++;shown++;
     const n=titleOf(c);
     const it=el('div',{className:'item'+(c.id===openId?' on':''),on:{click:()=>openChat(c.id)}},
       avatar(c.id,n,g),
-      el('div',{className:'t'},el('b',{},n),el('small',{},(g?'Group':'#'+c.id)+' · '+when(c.t))),
+      el('div',{className:'t'},el('b',{},n),el('small',{},c.id===me.num?('Notes to self'+(c.t?' · '+when(c.t):'')):(g?'Group':'#'+c.id)+' · '+when(c.t))),
       un?el('div',{className:'dot'}):null);
     bindRowMenu(it,c.id);L.append(it);
   }
@@ -775,7 +777,7 @@ const isFriend=n=>myFriends.has(n);
 const hasChat=n=>inbox.some(c=>c.id===n);
 const pendingNick=n=>ls('pnick_'+n);
 async function sendRequest(num,nick){
-  if(num===me.num)throw new Error("That's your own number");
+  if(num===me.num){openChat(me.num);return 'open'}
   await getPub(num);
   if(isFriend(num)||hasChat(num)){if(nick)await addContact(num,nick);openChat(num);return 'open'}
   if(nick)ls('pnick_'+num,nick);
@@ -1163,12 +1165,12 @@ async function openChat(id){
   if(rec)stopRec(false);
   openId=id;$('callA').classList.add('hide');$('callV').classList.add('hide');$('app').classList.add('chat');$('app').dataset.sec='chats';['games','shorts','tt','ai','gshell','clips','ann'].forEach(id=>{const o=$(id);if(o)o.classList.add('hide')});if($('secnav'))[...$('secnav').children].forEach(x=>x.classList.toggle('on',x.dataset.sec==='chats'));$('composer').classList.remove('hide');$('infoBtn').classList.remove('hide');
   const g=isG(id);
-  $('cName').textContent=g?'Group':disp(id);const ca=$('cAv');ca.replaceWith(Object.assign(avatar(id,disp(id),g,true),{id:'cAv'}));$('cSub').textContent=g?'':'#'+id;
+  $('cName').textContent=g?'Group':id===me.num?'You · Notes to self':disp(id);const ca=$('cAv');ca.replaceWith(Object.assign(avatar(id,disp(id),g,true),{id:'cAv'}));$('cSub').textContent=g?'':'#'+id;
   const M=$('msgs');nodesFor=null;M.innerHTML='<div class="empty">Loading…</div>';renderList();
   if(unsubMsgs){unsubMsgs();unsubMsgs=null}
   try{
     if(g){const gr=await getGroup(id,true);if(openId!==id)return;$('cName').textContent=gr.name;$('cSub').textContent=gr.members.length+' members · encrypted · tap for info';for(const n of gr.members)getPub(n).catch(()=>{});const _tc=textChans(gr);openChan=(_tc[0]&&_tc[0].id)||'general';renderChanStrip(gr);$('chanStrip').classList.remove('hide');liveBanner(id);watchVc(id);const _ro=isViewerRole(gr);$('composer').classList.toggle('hide',_ro);$('roBar').classList.toggle('hide',!_ro)}
-    else{openChan='general';$('chanStrip').classList.add('hide');$('roBar').classList.add('hide');if(unsubLiveBan){unsubLiveBan();unsubLiveBan=null}$('liveBanner').classList.add('hide');await sharedKey(id);if(openId!==id)return;$('cName').textContent=disp(id);safety(id);
+    else{openChan='general';$('chanStrip').classList.add('hide');$('roBar').classList.add('hide');if(unsubLiveBan){unsubLiveBan();unsubLiveBan=null}$('liveBanner').classList.add('hide');await sharedKey(id);if(openId!==id)return;$('cName').textContent=id===me.num?'You · Notes to self':disp(id);if(id===me.num)$('cSub').textContent='Only you can see this · encrypted';else safety(id);
       if(id!==me.num&&!isBlocked(id)){$('callA').classList.remove('hide');$('callV').classList.remove('hide')}
       if(isBlocked(id)){M.textContent='';$('composer').classList.add('hide');const u=el('button',{on:{click:()=>setBlock(id,false)}},'Unblock');M.append(el('div',{className:'empty blk'},'You blocked this number',u));return}}
   }catch(e){M.textContent='';M.append(el('div',{className:'empty'},e.message||'Unavailable'));$('composer').classList.add('hide');return}
@@ -1473,7 +1475,7 @@ async function send(payload,id=openId,ix={}){
       await db.doc('inbox/'+id+'/from/'+me.num).set({t,n:me.name,by:me.num,...ix});
       if(id!==me.num)await db.doc('inbox/'+me.num+'/from/'+id).set({t,n:names[id]||id,by:me.num});
     }
-    if(payload.k!=='c'){try{if(isG(id)){const g=groups[id];pushTo(g.members.filter(n=>n!==me.num),g.name,disp(me.num)+': new message',id)}else pushTo([id],disp(me.num),'New message',me.num)}catch(e){}}
+    if(payload.k!=='c'){try{if(isG(id)){const g=groups[id];pushTo(g.members.filter(n=>n!==me.num),g.name,disp(me.num)+': new message',id)}else if(id!==me.num)pushTo([id],disp(me.num),'New message',me.num)}catch(e){}}
   }catch(e){alert('Send failed: '+(e.message||e.code))}
   if(!lg){sending=false;$('send').disabled=false}
 }
